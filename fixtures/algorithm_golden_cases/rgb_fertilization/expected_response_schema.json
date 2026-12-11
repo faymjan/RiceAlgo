@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "required": ["code", "task_id", "data", "msg"],
+  "x-final-required": ["status", "progress", "normalized_status", "result", "error"],
+  "x-result-required": ["output_dir", "stats", "fertilizer_plan", "download", "download_readiness"],
+  "x-stats-area-required": ["area", "raster_footprint_area_ha", "raster_valid_pixel_area_ha", "requested_aoi_area_ha", "processed_area_ha", "prescription_area_ha", "algorithm_reported_area_ha", "area_definition", "area_consistency_status"],
+  "x-area-consistency-status-enum": ["CONSISTENT", "EXPLAINED_SUBSET", "REVIEW_REQUIRED", "CALCULATION_ERROR"],
+  "x-legacy-area-maps-to": "algorithm_reported_area_ha",
+  "x-rate-required": ["rate_basis", "nutrient_or_product", "unit", "conversion_source"],
+  "x-required-artifacts": ["fertilizer_rgb.tif", "rice_n_req_rgb.tif", "preview_png", "metadata.json", "result_metadata.json", "analysis_report_rgb.pdf", "result_zip"],
+  "x-artifact-media-types": ["image/tiff", "image/png", "application/pdf", "application/zip", "application/json"],
+  "x-error-envelope": {"required": ["code", "message"], "forbid_python_traceback": true}
+}

@@ -1,0 +1,38 @@
+{
+  "code": 200,
+  "data": {
+    "algorithm_key": "rice_phenology_prediction",
+    "execution_mode": "sync",
+    "status": "succeeded",
+    "result": {
+      "phenology_dates": {
+        "sowing":        "2026-06-10",
+        "emergence":     "2026-06-17",
+        "transplanting": null,
+        "tillering":     "2026-07-05",
+        "jointing":      "2026-07-28",
+        "booting":       "2026-08-10",
+        "heading":       "2026-08-18",
+        "flowering":     "2026-08-23",
+        "filling":       "2026-08-30",
+        "maturity":      "2026-10-03"
+      },
+      "elapsed_ms": 38,
+      "warnings": [
+        "品种参数来源未经专家确认，结果仅供参考，不能直接用于生产决策"
+      ]
+    },
+    "numeric_result_allowed": false,
+    "review_required": true,
+    "blocked_actions": [
+      "直接写入生产计划",
+      "自动触发农事作业",
+      "替代专家农艺判断"
+    ],
+    "limitations": [
+      "本结果为生育期预测结果，应结合品种、播栽方式、气象和本地农技经验复核。",
+      "第一阶段不写入 algorithm runtime DB，结果不视为 rice_agent_system 业务侧可信 result_id。"
+    ]
+  },
+  "msg": "success"
+}

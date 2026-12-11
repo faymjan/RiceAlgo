@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rice.vin/schemas/unified-tool-error-v1.json",
+  "title": "Rice Unified Tool Error V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tool_contract_version", "error", "created_at"],
+  "properties": {
+    "tool_contract_version": {"const": "1"},
+    "request_id": {"type": ["string", "null"]},
+    "created_at": {"type": "string", "format": "date-time"},
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "code", "message", "detail", "retryable", "retry_after_resource_change"],
+      "properties": {
+        "category": {"enum": ["INVALID_INPUT", "UNSUPPORTED_INPUT", "MISSING_REQUIRED_PARAMETER", "SCIENTIFIC_PRECONDITION_FAILED", "RESOURCE_LIMIT", "TEMP_STORAGE_INSUFFICIENT", "MEMORY_LIMIT", "WORKER_UNAVAILABLE", "TIMEOUT", "CANCELLED", "INTERNAL_ERROR"]},
+        "code": {"type": "string", "minLength": 1},
+        "message": {"type": "string", "minLength": 1},
+        "detail": {"type": "object"},
+        "retryable": {"type": "boolean"},
+        "retry_after_resource_change": {"type": "boolean"}
+      }
+    }
+  }
+}

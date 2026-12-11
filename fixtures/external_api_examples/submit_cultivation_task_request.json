@@ -1,0 +1,23 @@
+{
+  "base_info": {
+    "variety": "南粳46",
+    "planting_mode": "transplanting",
+    "target_yield": 650,
+    "field_area": 5.2,
+    "soil_type": "loamy",
+    "previous_crop": "wheat",
+    "region": "江苏宜兴"
+  },
+  "fertilizer": {
+    "base_n": 40,
+    "tillering_n": 30,
+    "panicle_n": 30,
+    "base_p2o5": 40,
+    "base_k2o": 40
+  },
+  "weather": {
+    "provider": "visual_crossing",
+    "lat": 31.36,
+    "lon": 119.82
+  }
+}

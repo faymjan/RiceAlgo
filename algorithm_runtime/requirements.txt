@@ -1,0 +1,16 @@
+# Core ORM + async driver
+sqlalchemy>=2.0.0
+asyncpg>=0.29.0          # PostgreSQL async driver (production); URL prefix: postgresql+asyncpg://
+
+# PostgreSQL sync driver — required for integration tests and smoke script
+# Provides psycopg.connect() used by test verification queries.
+# Install: pip install "psycopg[binary]>=3.1"
+# URL prefix for async SQLAlchemy: postgresql+psycopg://
+psycopg[binary]>=3.1
+
+# SQLite async driver (unit tests / CI without PostgreSQL)
+aiosqlite>=0.19.0
+
+# Test dependencies
+pytest>=7.4.0
+pytest-asyncio>=0.23.0

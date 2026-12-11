@@ -1,0 +1,3052 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>智能卫星施肥处方生成系统</title>
+    <link rel="stylesheet" href="https://cdn.staticfile.net/leaflet/1.9.4/leaflet.min.css" />
+    <link rel="stylesheet" href="https://cdn.staticfile.net/leaflet.draw/1.0.4/leaflet.draw.css" />
+    <script src="https://cdn.staticfile.net/leaflet/1.9.4/leaflet.min.js"></script>
+    <script src="https://cdn.staticfile.net/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+    <script src="https://unpkg.com/georaster/dist/georaster.browserify.min.js"></script>
+    <script src="https://unpkg.com/georaster-layer-for-leaflet/dist/georaster-layer-for-leaflet.min.js"></script>
+    <style>
+        :root {
+            --panel-bg: rgba(18, 23, 31, 0.84);
+            --panel-border: rgba(255, 255, 255, 0.14);
+            --text-main: #eaf2ff;
+            --text-sub: #9db2cd;
+            --primary: #2fdb73;
+            --danger: #ff6b6b;
+            --warn: #ffd166;
+            --good: #7bd389;
+        }
+        * { box-sizing: border-box; }
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: "Segoe UI", "PingFang SC", system-ui, sans-serif;
+            background: #0b1220;
+            color: var(--text-main);
+        }
+        #map {
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .floating-panel {
+            position: fixed;
+            z-index: 1400;
+            border-radius: 14px;
+            border: 1px solid var(--panel-border);
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+        }
+
+        .left-console {
+            top: 16px;
+            left: 16px;
+            width: min(420px, calc(100vw - 32px));
+            max-height: calc(100vh - 32px);
+            display: flex;
+            flex-direction: column;
+        }
+        .left-scroll {
+            overflow: auto;
+            padding: 14px 16px 16px;
+        }
+
+        .section-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .date-range-panel {
+            margin-top: 8px;
+            padding: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .date-range-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .date-quick-row {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .date-quick-btn {
+            min-height: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.06);
+            color: #dbeaff;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .date-quick-btn.active {
+            border-color: rgba(47, 219, 115, 0.85);
+            background: rgba(47, 219, 115, 0.18);
+            color: #f0fff5;
+        }
+
+        .date-range-summary {
+            margin-top: 8px;
+            font-size: 12px;
+            line-height: 1.45;
+            color: #b8cbe3;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+
+        .section-tag {
+            font-size: 11px;
+            color: #b8cbe3;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 999px;
+            padding: 2px 8px;
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .locate-mode-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin: 8px 0 10px;
+        }
+
+        .locate-mode-btn {
+            min-height: 34px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.055);
+            color: #dbeaff;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .locate-mode-btn.active {
+            border-color: rgba(47, 219, 115, 0.85);
+            background: rgba(47, 219, 115, 0.18);
+            color: #f1fff6;
+        }
+
+        .locate-panel {
+            display: none;
+        }
+
+        .locate-panel.active {
+            display: block;
+        }
+
+        .locate-inline-note {
+            margin-top: 6px;
+            font-size: 11px;
+            line-height: 1.45;
+            color: #93a9c5;
+        }
+
+        .locate-status {
+            display: none;
+            margin-top: 8px;
+            padding: 8px 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.04);
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        .console-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+        .logo-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #8be9a8, #2fdb73);
+            box-shadow: 0 0 12px rgba(47, 219, 115, 0.7);
+        }
+
+        .tab-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .tab-btn {
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.06);
+            color: #d6e6ff;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            border-color: rgba(47, 219, 115, 0.8);
+            background: rgba(47, 219, 115, 0.2);
+            color: #eafff1;
+        }
+
+        .step {
+            margin-bottom: 12px;
+            padding: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            background: rgba(10, 18, 30, 0.45);
+        }
+        .step h4 {
+            margin: 0 0 8px;
+            font-size: 14px;
+            color: #d8e9ff;
+        }
+        .tip {
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--text-sub);
+            margin-bottom: 8px;
+        }
+
+        .tip.compact {
+            margin-bottom: 0;
+        }
+
+        .action-dock {
+            position: sticky;
+            bottom: -16px;
+            margin: 10px -16px -16px;
+            padding: 10px 16px 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            background: linear-gradient(180deg, rgba(11, 18, 32, 0.2), rgba(11, 18, 32, 0.92));
+            backdrop-filter: blur(8px);
+            z-index: 2;
+        }
+
+        .quick-summary {
+            margin: 0 0 8px;
+            padding: 8px 10px;
+            border: 1px solid rgba(123, 211, 137, 0.3);
+            border-radius: 10px;
+            background: rgba(123, 211, 137, 0.1);
+            font-size: 12px;
+            color: #def7e6;
+            line-height: 1.45;
+        }
+
+        .quick-summary strong {
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            margin: 8px 0 4px;
+            color: #bdd2ec;
+        }
+        input[type="date"],
+        input[type="number"],
+        input[type="file"],
+        select,
+        input[type="range"] {
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.06);
+            color: #f0f6ff;
+            padding: 8px;
+            font-size: 13px;
+        }
+        input[type="text"] {
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.06);
+            color: #f0f6ff;
+            padding: 8px;
+            font-size: 13px;
+        }
+
+
+        /* 在原生白色下拉样式的浏览器中，保证选项文字可读。 */
+        select option {
+            color: #111827;
+            background: #ffffff;
+        }
+        details {
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 10px;
+            padding: 8px 10px;
+            background: rgba(255, 255, 255, 0.04);
+            margin-bottom: 12px;
+        }
+        details summary {
+            cursor: pointer;
+            color: #dff4e7;
+            font-weight: 600;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .action-btn {
+            width: 100%;
+            border: none;
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            background: #2fdb73;
+            color: #083215;
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.2s;
+        }
+        .action-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 20px rgba(47, 219, 115, 0.3); }
+        .action-btn:disabled {
+            background: #64748b;
+            color: #cbd5e1;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+            opacity: 0.9;
+        }
+        .action-btn.pulse-ready {
+            animation: readyPulse 0.45s ease-out 0s 2;
+        }
+        @keyframes readyPulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 rgba(47, 219, 115, 0); }
+            50% { transform: scale(1.03); box-shadow: 0 0 0 8px rgba(47, 219, 115, 0.15); }
+            100% { transform: scale(1); box-shadow: 0 0 0 rgba(47, 219, 115, 0); }
+        }
+
+        .aoi-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 5px 10px;
+            font-size: 12px;
+            margin-bottom: 10px;
+            color: #d5e5fb;
+        }
+        .aoi-pill.ready {
+            border-color: rgba(47, 219, 115, 0.8);
+            color: #dfffe9;
+            background: rgba(47, 219, 115, 0.2);
+        }
+
+        .progress-capsule {
+            position: fixed;
+            left: 50%;
+            bottom: 16px;
+            transform: translateX(-50%);
+            width: min(860px, calc(100vw - 24px));
+            z-index: 1500;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(17, 24, 39, 0.92);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            color: #e5efff;
+            display: none;
+            overflow: hidden;
+        }
+        .progress-main {
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+        .progress-track {
+            flex: 1;
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #35d480, #4de8b0);
+            transition: width 0.3s ease;
+        }
+        .progress-meta {
+            font-size: 12px;
+            color: #b4c7df;
+            min-width: 70px;
+            text-align: right;
+        }
+        .log-stream {
+            display: none;
+            max-height: 220px;
+            overflow: auto;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 8px 12px 12px;
+            font-family: Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .progress-capsule.expanded { border-radius: 14px; }
+        .progress-capsule.expanded .log-stream { display: block; }
+
+        .result-drawer {
+            right: 16px;
+            top: 16px;
+            width: min(410px, calc(100vw - 32px));
+            max-height: calc(100vh - 32px);
+            transform: translateX(calc(100% + 24px));
+            transition: transform 0.22s ease;
+            padding: 14px;
+            overflow: auto;
+        }
+        .result-drawer.visible { transform: translateX(0); }
+
+        .result-title {
+            margin: 2px 0 10px;
+            font-size: 18px;
+            letter-spacing: 0.2px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 10px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            font-size: 13px;
+        }
+        .metric strong { font-size: 18px; color: #ffffff; }
+        .metric.fert strong { color: #ffcf70; }
+        .metric strong.metric-note {
+            font-size: 12px;
+            color: #9fb0c6;
+            line-height: 1.45;
+            text-align: right;
+            max-width: 230px;
+        }
+
+        .legend {
+            margin-top: 12px;
+            border-radius: 10px;
+            padding: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.04);
+        }
+        .legend-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .legend-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #ddecff;
+        }
+        .render-source-badge {
+            font-size: 11px;
+            border-radius: 999px;
+            padding: 2px 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #cfe0f6;
+            background: rgba(255, 255, 255, 0.06);
+            white-space: nowrap;
+        }
+        .render-source-badge.preview {
+            border-color: rgba(123, 211, 137, 0.45);
+            background: rgba(123, 211, 137, 0.15);
+            color: #dff9e7;
+        }
+        .render-source-badge.execution {
+            border-color: rgba(255, 209, 102, 0.45);
+            background: rgba(255, 209, 102, 0.14);
+            color: #fff0c6;
+        }
+        .render-source-badge.fallback {
+            border-color: rgba(159, 176, 198, 0.45);
+            background: rgba(159, 176, 198, 0.15);
+            color: #d9e6f5;
+        }
+        .render-source-badge.tiles {
+            border-color: rgba(120, 190, 255, 0.45);
+            background: rgba(120, 190, 255, 0.16);
+            color: #dff0ff;
+        }
+        .drawer-section {
+            margin-top: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            overflow: hidden;
+        }
+        .drawer-summary {
+            cursor: pointer;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #d8e9ff;
+            background: rgba(255, 255, 255, 0.04);
+        }
+        .drawer-summary::-webkit-details-marker {
+            display: none;
+        }
+        .drawer-content {
+            padding: 10px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 6px 0;
+            font-size: 12px;
+            color: #d6e7ff;
+        }
+        .swatch { width: 12px; height: 12px; border-radius: 3px; }
+
+        .decision-box {
+            margin-top: 10px;
+            padding: 9px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.04);
+            font-size: 12px;
+            line-height: 1.5;
+            color: #c9d9ee;
+        }
+        .explain-box {
+            margin-top: 10px;
+            padding: 9px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(123, 211, 137, 0.35);
+            background: rgba(123, 211, 137, 0.08);
+            font-size: 12px;
+            line-height: 1.55;
+            color: #d6f3dd;
+        }
+        .list-box {
+            margin-top: 10px;
+            padding: 9px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.04);
+            font-size: 12px;
+            line-height: 1.5;
+            color: #d0def0;
+        }
+        .list-box table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 6px;
+        }
+        .list-box th,
+        .list-box td {
+            text-align: left;
+            padding: 4px 2px;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
+            font-size: 12px;
+        }
+        .list-box th { color: #c7dcf7; font-weight: 600; }
+        .mask-highlight {
+            margin-top: 8px;
+            padding: 9px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 209, 102, 0.4);
+            background: rgba(255, 209, 102, 0.14);
+            font-size: 13px;
+            font-weight: 700;
+            color: #ffe08a;
+        }
+
+        .result-actions {
+            display: grid;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .result-actions a,
+        .result-actions button {
+            text-align: center;
+            border-radius: 8px;
+            padding: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.08);
+            color: #e9f3ff;
+            text-decoration: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .result-actions a.primary { border-color: rgba(47, 219, 115, 0.8); background: rgba(47, 219, 115, 0.2); }
+        .download-stack {
+            display: grid;
+            gap: 10px;
+        }
+        .download-card {
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 8px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .download-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .download-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #f0f7ff;
+        }
+        .download-badge {
+            flex: 0 0 auto;
+            border-radius: 999px;
+            padding: 3px 8px;
+            border: 1px solid rgba(47, 219, 115, 0.45);
+            background: rgba(47, 219, 115, 0.14);
+            color: #bff7d0;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .source-band-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 6px;
+        }
+        .band-pill {
+            border-radius: 999px;
+            padding: 3px 7px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #d9e8f8;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .result-actions.compact {
+            margin-top: 8px;
+            grid-template-columns: 1fr;
+        }
+
+        .probe-tooltip {
+            position: fixed;
+            z-index: 1700;
+            pointer-events: none;
+            display: none;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(15, 22, 33, 0.9);
+            color: #e9f3ff;
+            font-size: 12px;
+            line-height: 1.45;
+            max-width: 260px;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+        }
+
+        .basemap-select {
+            border: 1px solid rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 6px 8px;
+            font-size: 12px;
+            color: #111827;
+        }
+
+        @media (max-width: 980px) {
+            .left-console,
+            .result-drawer {
+                width: calc(100vw - 24px);
+            }
+            .left-console { left: 12px; top: 12px; max-height: 60vh; }
+            .result-drawer { right: 12px; top: auto; bottom: 86px; max-height: 55vh; }
+            .section-grid-2 { grid-template-columns: 1fr; }
+            .date-range-grid { grid-template-columns: 1fr; }
+            .date-quick-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 640px) {
+            .left-console {
+                max-height: 62vh;
+            }
+            .left-scroll {
+                padding: 12px;
+            }
+            .action-dock {
+                margin-left: -12px;
+                margin-right: -12px;
+                margin-bottom: -12px;
+                padding-left: 12px;
+                padding-right: 12px;
+            }
+            .console-title {
+                font-size: 16px;
+            }
+        }
+        .baseline-product-rate-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(128px, 0.8fr); gap: 8px; }
+        .baseline-product-unit-hint { margin-top: 5px; }
+    </style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="floating-panel left-console">
+    <div class="left-scroll">
+        <div class="console-title"><span class="logo-dot"></span>智能卫星施肥处方生成系统</div>
+
+       <section class="step" id="locateStep">
+    <div class="section-head">
+        <h4>步骤 0：定位到地块附近</h4>
+        <span class="section-tag">可选</span>
+    </div>
+
+    <div class="tip">有地块坐标时直接输入经纬度；没有坐标时再用行政区划逐级定位。</div>
+    <div class="locate-mode-row" aria-label="定位方式">
+        <button class="locate-mode-btn active" type="button" data-locate-mode="coord">经纬度定位</button>
+        <button class="locate-mode-btn" type="button" data-locate-mode="admin">行政区划</button>
+    </div>
+
+    <div id="locateCoordPanel" class="locate-panel active">
+        <label for="coordInput">坐标</label>
+        <input id="coordInput" type="text" placeholder="粘贴：117.900000,34.026000" />
+        <div class="section-grid-2">
+            <div>
+                <label for="lngInput">经度</label>
+                <input id="lngInput" type="number" step="0.000001" min="-180" max="180" placeholder="117.900000" />
+            </div>
+            <div>
+                <label for="latInput">纬度</label>
+                <input id="latInput" type="number" step="0.000001" min="-90" max="90" placeholder="34.026000" />
+            </div>
+        </div>
+        <button id="btnLocateCoord" class="action-btn" type="button" style="margin-top: 8px; padding: 10px; font-size: 14px;">按坐标定位</button>
+        <div class="locate-inline-note">坐标顺序固定为经度、纬度，例如 117.900000,34.026000。</div>
+    </div>
+
+    <div id="locateAdminPanel" class="locate-panel">
+        <div class="tip compact">依次选择省、市、区县、乡镇/街道，系统会定位到所选区域中心。</div>
+        <div class="section-grid-2">
+            <select id="selProvince"><option value="">-- 选择省份 --</option></select>
+            <select id="selCity" disabled><option value="">-- 选择城市 --</option></select>
+            <select id="selDistrict" disabled><option value="">-- 选择区县 --</option></select>
+            <select id="selStreet" disabled><option value="">-- 选择乡镇/街道 --</option></select>
+        </div>
+        <button id="btnLocate" class="action-btn" type="button" style="margin-top: 10px; padding: 10px; font-size: 14px;">飞至该区域</button>
+    </div>
+
+    <div id="locateResult" class="locate-status"></div>
+</section>
+
+        <div class="tab-row">
+            <button id="tab-auto" class="tab-btn active" type="button">☁️ 云端自动获取 (STAC)</button>
+            <button id="tab-local" class="tab-btn" type="button">💻 本地无人机/影像上传</button>
+        </div>
+
+        <div id="aoiPill" class="aoi-pill">⬟ 未锁定 AOI，请在地图右上角绘制</div>
+
+        <section class="step" id="autoStep">
+            <h4>步骤 1：锁定区域 (AOI)</h4>
+            <div class="tip">请先在右侧地图使用绘图工具框选农田，然后设置日期与云量。</div>
+            <div class="date-range-panel">
+                <div class="date-range-grid">
+                    <div>
+                        <label for="dateStart">起始日期</label>
+                        <input id="dateStart" type="date" />
+                    </div>
+                    <div>
+                        <label for="dateEnd">结束日期</label>
+                        <input id="dateEnd" type="date" />
+                    </div>
+                </div>
+                <div class="date-quick-row" aria-label="快捷日期范围">
+                    <button class="date-quick-btn" type="button" data-days="7">近7天</button>
+                    <button class="date-quick-btn" type="button" data-days="15">近15天</button>
+                    <button class="date-quick-btn active" type="button" data-days="30">近30天</button>
+                    <button class="date-quick-btn" type="button" data-days="60">近60天</button>
+                    <button class="date-quick-btn" type="button" data-range="today">今天</button>
+                </div>
+                <div id="dateRangeSummary" class="date-range-summary"></div>
+            </div>
+            <label for="cloudCover">最大云量 <span id="cloudText">15%</span></label>
+            <input id="cloudCover" type="range" min="0" max="100" value="15" />
+            <label for="targetFertilizationDate">目标追肥日期（时效判定基准）</label>
+            <input id="targetFertilizationDate" type="date" />
+            <label for="maxSceneAgeDays">最大影像时效（天）</label>
+            <input id="maxSceneAgeDays" type="number" min="1" max="60" step="1" value="10" />
+            <div class="tip">说明：定量/定性判定会综合云量阈值与影像时效（目标追肥日 vs 影像拍摄日）。</div>
+        </section>
+
+        <section class="step" id="localStep" style="display:none;">
+            <h4>步骤 1：上传影像并锁定区域</h4>
+            <div class="tip">上传后将渲染低清预览。请在地图中框出核心区域再执行。</div>
+            <label for="localFile">本地多波段影像</label>
+            <input id="localFile" type="file" accept=".tif,.tiff" />
+            <label style="display:flex; align-items:center; gap:6px; margin-top:8px;">
+                <input id="localExtractBoundaryFirst" type="checkbox" />
+                生成前先执行 AOI 边界提取（可选）
+            </label>
+            <div id="localBoundaryMsg" class="tip" style="margin-top:4px; display:none;"></div>
+            <div id="localFileMsg" class="tip">尚未选择文件。</div>
+        </section>
+
+        <details>
+            <summary>🌱 农学与肥料设置（可选微调）</summary>
+            <label for="pushMode">下发模式</label>
+            <select id="pushMode">
+                <option value="local_qr" selected>极客扫码下载 (local_qr)</option>
+                <option value="dji_cloud">企业云端下发 (dji_cloud)</option>
+            </select>
+            <div id="droneSnWrap" style="display:none; margin-top: 8px;">
+                <label for="droneSn">无人机编号 drone_sn</label>
+                <input id="droneSn" type="text" placeholder="例如: 1581F6DKB247H00A8V5" />
+            </div>
+            <label for="cropType">作物类型</label>
+            <select id="cropType">
+                <option value="rice" selected>水稻 (rice)</option>
+                <option value="wheat">小麦 (wheat)</option>
+            </select>
+            <label for="fertilizerType">肥料类型</label>
+            <select id="fertilizerType">
+                <option value="urea" selected>尿素 (Urea, 含氮 46%)</option>
+                <option value="ammonium_sulfate">硫酸铵 (含氮 21%)</option>
+                <option value="mono_ammonium_phosphate">磷酸一铵 (含氮 11%)</option>
+                <option value="custom">自定义 (手动输入含氮%)</option>
+            </select>
+            <div id="fertilizerNitrogenHint" class="tip" style="margin-top: 4px;">当前含氮量：46%</div>
+            <div id="customNitrogenWrap" style="display:none; margin-top: 8px;">
+                <label for="customNitrogenPercent">自定义肥料含氮量 (%)</label>
+                <input id="customNitrogenPercent" type="number" min="0.01" max="100" step="0.01" placeholder="例如 32.5" />
+            </div>
+            <label for="baselineMode">算法基准来源</label>
+            <select id="baselineMode">
+                <option value="nitrogen_target" selected>按目标纯氮 Ns 折算</option>
+                <option value="product_rate">按商品肥基准施肥量</option>
+            </select>
+            <label for="Ns">目标施氮量 Ns (纯氮 kg/ha)</label>
+            <input id="Ns" type="number" value="100" step="0.1" />
+            <label id="datLabel" for="DAT">生育天数 DAT</label>
+            <input id="DAT" type="number" value="30" min="1" />
+            <label style="margin-top:12px;">施肥参数</label>
+            <label><input id="customDoseRangeToggle" type="checkbox" /> 自定义范围</label>
+            <div id="autoDoseControlHint" class="tip">算法自动推荐最终商品肥施用量（公斤/亩）；按目标纯氮 Ns 折算时无需填写商品肥基准。</div>
+            <div id="customDoseRangeFields" style="display:none; margin-top:8px;">
+                <div class="baseline-product-rate-row">
+                    <div><label for="R_product">基准施肥量（商品肥）</label><input id="R_product" type="number" value="15" min="0.01" step="0.01" /></div>
+                    <div><label for="fertilizer_rate_unit">商品肥单位</label><select id="fertilizer_rate_unit" data-previous-unit="KG_PER_MU"><option value="KG_PER_MU">公斤/亩</option><option value="KG_PER_HA">公斤/公顷</option></select></div>
+                </div>
+                <div id="baseFertilizerUnitHint" class="tip baseline-product-unit-hint" aria-live="polite"></div>
+                <div id="doseControlMethodFields">
+                <label for="fertilizer_control_method">控制方式</label>
+                <select id="fertilizer_control_method"><option value="ABSOLUTE_RANGE">施肥量范围</option><option value="RELATIVE_PERCENT">相对基准比例</option></select>
+                <div id="absoluteDoseRangeFields" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+                    <div><label id="minFertilizerRateLabel" for="min_rate_kg_per_mu">最低商品肥施用量（公斤/亩）</label><input id="min_rate_kg_per_mu" type="number" min="0" step="0.01" value="9" /></div>
+                    <div><label id="maxFertilizerRateLabel" for="max_rate_kg_per_mu">最高商品肥施用量（公斤/亩）</label><input id="max_rate_kg_per_mu" type="number" min="0.01" step="0.01" value="15" /></div>
+                </div>
+                <div id="relativeDoseRangeFields" style="display:none; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+                    <div><label for="lower_adjustment_percent">最大下调比例</label><input id="lower_adjustment_percent" type="number" min="0" max="99.99" step="0.1" value="20" /><div class="tip">%</div></div>
+                    <div><label for="upper_adjustment_percent">最大上调比例</label><input id="upper_adjustment_percent" type="number" min="0" step="0.1" value="25" /><div class="tip">%</div></div>
+                </div>
+                <div id="fertilizerControlSummary" class="tip" style="margin-top:8px;"></div>
+                <div id="fertilizerControlError" class="tip" style="display:none; color:var(--warn); margin-top:8px;"></div>
+                <div class="tip">自定义范围只归一为现有 USER_RANGE，不改变空间分区、排序、0.98 guard 或机器处方 kg/亩 契约。</div>
+                </div>
+            </div>
+        </details>
+
+        <div class="action-dock">
+            <div id="quickSummary" class="quick-summary">状态：<strong id="quickState">未执行</strong> | 推荐纯氮：<strong id="quickN">--</strong> | 推荐商品肥：<strong id="quickP">--</strong></div>
+            <button id="generateBtn" class="action-btn" disabled>🚀 一键生成处方</button>
+            <div class="tip compact" id="inlineMsg" style="margin-top:8px;">提示：完成 AOI 绘制后按钮将自动点亮。</div>
+        </div>
+    </div>
+</div>
+
+<div id="resultDrawer" class="floating-panel result-drawer">
+    <h3 class="result-title">📊 处方结果</h3>
+
+    <details class="drawer-section" open>
+        <summary class="drawer-summary">关键指标与图例</summary>
+        <div class="drawer-content">
+            <div class="metrics-grid">
+                <div class="metric"><span>总面积</span><strong id="mArea">-</strong></div>
+                <div class="metric fert"><span>推荐纯氮量</span><strong id="mFert">-</strong></div>
+                <div class="metric"><span>推荐商品肥量</span><strong id="mAvg">-</strong></div>
+            </div>
+
+            <div id="fertilizerResultCard" style="display:none;" aria-live="polite"></div>
+
+            <div class="legend">
+                <div class="legend-head">
+                    <div class="legend-title">图例（与地图颜色一一对应）</div>
+                    <div id="renderSourceBadge" class="render-source-badge">渲染：未加载</div>
+                </div>
+                <div id="legendItems"></div>
+            </div>
+
+            <div id="sceneInfo" class="tip" style="margin-top:8px;"></div>
+            <div id="fieldMaskInfo" class="mask-highlight" style="display:none;"></div>
+        </div>
+    </details>
+
+    <details class="drawer-section" open>
+        <summary class="drawer-summary">判定与解释</summary>
+        <div class="drawer-content">
+            <div id="algorithmSummary" class="list-box" style="display:none;"></div>
+            <div id="decisionInfo" class="decision-box" style="display:none;"></div>
+            <div id="actionableExplain" class="explain-box" style="display:none;"></div>
+            <div id="candidateScenesBox" class="list-box" style="display:none;"></div>
+            <div id="layersInfoBox" class="list-box" style="display:none;"></div>
+        </div>
+    </details>
+
+    <details class="drawer-section" open>
+        <summary class="drawer-summary">下载与重置</summary>
+        <div class="drawer-content">
+            <div class="download-stack">
+                <div class="download-card">
+                    <div class="download-card-head">
+                        <div class="download-title">农机处方输出</div>
+                        <div id="prescriptionDownloadBadge" class="download-badge">等待生成</div>
+                    </div>
+                    <div class="result-actions compact">
+                        <a id="downloadPkgBtn" class="primary" href="#" target="_blank" rel="noopener" style="display:none;">下载农机处方包 (SHP)</a>
+                        <a id="downloadTifBtn" class="primary" href="#" target="_blank" rel="noopener" style="display:none;">下载农机处方图 (TIF)</a>
+                    </div>
+                </div>
+                <div id="sourceImageryPanel" class="download-card" style="display:none;">
+                    <div class="download-card-head">
+                        <div class="download-title">原始卫星源影像</div>
+                        <div id="sourceImageryModeBadge" class="download-badge">6 波段</div>
+                    </div>
+                    <div id="sourceImagerySummary" class="tip">波段：-</div>
+                    <div id="sourceImageryBands" class="source-band-list"></div>
+                    <div class="result-actions compact">
+                        <a id="downloadSourceBtn" href="#" target="_blank" rel="noopener" style="display:none;">下载原影像 TIF</a>
+                        <a id="downloadSourceZipBtn" href="#" target="_blank" rel="noopener" style="display:none;">下载源影像 ZIP</a>
+                    </div>
+                </div>
+                <div class="result-actions compact" style="margin-top:0;">
+                    <button id="replanBtn" type="button">重新规划</button>
+                </div>
+            </div>
+            <div id="downloadContext" class="tip" style="margin-top:8px;">当前处方参数：-</div>
+            <div id="qrPanel" class="tip" style="display:none; margin-top:10px;">
+                <div>请使用大疆带屏遥控器扫码下载：</div>
+                <img id="qrImg" src="" alt="大疆遥控器下载二维码" style="margin-top:8px; width:180px; height:180px; border:1px solid #e9ecef; border-radius:8px;" />
+                <div style="margin-top:6px;">
+                    <a id="qrLink" href="#" target="_blank" rel="noopener">点击此处直接下载</a>
+                </div>
+            </div>
+        </div>
+    </details>
+</div>
+
+<div id="progressCapsule" class="progress-capsule">
+    <div id="progressMain" class="progress-main">
+        <div id="progressLabel" style="font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:46%;">等待任务...</div>
+        <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+        <div id="progressMeta" class="progress-meta">0%</div>
+    </div>
+    <div id="logStream" class="log-stream"></div>
+</div>
+
+<div id="probeTooltip" class="probe-tooltip"></div>
+
+<script src="/shared/fertilizer-result-card.js"></script>
+<script>
+
+    const map = L.map('map', { zoomControl: false }).setView([31.5, 120.3], 12);
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    // ...existing code...
+
+    const baseLayers = {
+        esri: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            attribution: '&copy; Esri'
+        }),
+        osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+        })
+    };
+    const satelliteDenseLabelsLayer = L.tileLayer(
+        'https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png',
+        {
+            subdomains: 'abcd',
+            maxZoom: 20,
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+        }
+    );
+    const esriLabelsLayers = [
+        L.tileLayer(
+            'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+            {
+                maxZoom: 19,
+                attribution: '&copy; Esri'
+            }
+        ),
+        L.tileLayer(
+            'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+            {
+                maxZoom: 19,
+                attribution: '&copy; Esri'
+            }
+        ),
+    ];
+    let satelliteDenseLabelsFailed = false;
+    let activeBasemapMode = 'satellite_dense';
+
+    satelliteDenseLabelsLayer.on('tileerror', () => {
+        satelliteDenseLabelsFailed = true;
+        if (activeBasemapMode !== 'satellite_dense' || !map.hasLayer(baseLayers.esri)) return;
+        applySatelliteLabels('dense');
+        keepEsriLabelsOnTop();
+    });
+
+    function applySatelliteLabels(labelMode) {
+        const useDense = labelMode === 'dense';
+        const useSimple = labelMode === 'simple';
+
+        if (useDense && !satelliteDenseLabelsFailed) {
+            if (!map.hasLayer(satelliteDenseLabelsLayer)) satelliteDenseLabelsLayer.addTo(map);
+        } else if (map.hasLayer(satelliteDenseLabelsLayer)) {
+            map.removeLayer(satelliteDenseLabelsLayer);
+        }
+
+        const showEsriFallback = useSimple || (useDense && satelliteDenseLabelsFailed);
+        for (const layer of esriLabelsLayers) {
+            if (showEsriFallback) {
+                if (!map.hasLayer(layer)) layer.addTo(map);
+            } else if (map.hasLayer(layer)) {
+                map.removeLayer(layer);
+            }
+        }
+    }
+
+    function keepEsriLabelsOnTop() {
+        if (!map.hasLayer(baseLayers.esri)) return;
+        if (map.hasLayer(satelliteDenseLabelsLayer) && typeof satelliteDenseLabelsLayer.bringToFront === 'function') {
+            satelliteDenseLabelsLayer.bringToFront();
+        }
+        for (const layer of esriLabelsLayers) {
+            if (map.hasLayer(layer) && typeof layer.bringToFront === 'function') {
+                layer.bringToFront();
+            }
+        }
+    }
+
+    function applyBasemapSelection(selectedBasemap) {
+        activeBasemapMode = selectedBasemap;
+        const useEsri = selectedBasemap !== 'osm';
+        const nextBase = useEsri ? baseLayers.esri : baseLayers.osm;
+        const prevBase = useEsri ? baseLayers.osm : baseLayers.esri;
+        if (map.hasLayer(prevBase)) map.removeLayer(prevBase);
+        if (!map.hasLayer(nextBase)) nextBase.addTo(map);
+        const labelMode = selectedBasemap === 'satellite_simple'
+            ? 'simple'
+            : (selectedBasemap === 'satellite_dense' ? 'dense' : 'none');
+        applySatelliteLabels(labelMode);
+        keepEsriLabelsOnTop();
+    }
+
+    applyBasemapSelection('satellite_dense');
+
+    const BasemapControl = L.Control.extend({
+        options: { position: 'bottomright' },
+        onAdd: function () {
+            const wrap = L.DomUtil.create('div');
+            wrap.innerHTML = '<select id="basemapSelect" class="basemap-select"><option value="satellite_dense">卫星底图（标注丰富）</option><option value="satellite_simple">卫星底图（标注简洁）</option><option value="osm">街道底图</option></select>';
+            L.DomEvent.disableClickPropagation(wrap);
+            return wrap;
+        }
+    });
+    map.addControl(new BasemapControl());
+
+    document.addEventListener('change', (e) => {
+        if (e.target && e.target.id === 'basemapSelect') {
+            applyBasemapSelection(e.target.value);
+        }
+    });
+
+    const drawnItems = new L.FeatureGroup().addTo(map);
+    const drawControl = new L.Control.Draw({
+        position: 'topright',
+        edit: { featureGroup: drawnItems },
+        draw: {
+            polyline: false,
+            circle: false,
+            marker: false,
+            circlemarker: false,
+            polygon: true,
+            rectangle: true
+        }
+    });
+    map.addControl(drawControl);
+
+    let currentAOI = null;
+    let activeSource = 'auto';
+    let localPreviewLayer = null;
+    let localPreviewTileLayer = null;
+    let localPreviewFileId = '';
+    let locateMarker = null;
+    let currentCenter = null;
+    let currentZoom = 12;
+    let districtDebounceTimer = null;
+    let districtAbortController = null;
+    let districtLoading = false;
+    let districtRootLoaded = false;
+    let rxLayer = null;
+    let rxRaster = null;
+    let maskLayer = null;
+    let selectedScene = null;
+    let candidateScenes = [];
+    let qualityResult = null;
+    let prescriptionResult = null;
+    let lastFertilizerControlSnapshot = null;
+    let previewUrl = '';
+    let downloadUrl = '';
+    let activeTaskId = '';
+    let fakeProgressTimer = null;
+    let preferredSceneId = '';
+
+    const DISTRICT_LOAD_DEBOUNCE_MS = 1000;
+    const districtCache = new Map();
+    const tabAuto = document.getElementById('tab-auto');
+    const tabLocal = document.getElementById('tab-local');
+    const autoStep = document.getElementById('autoStep');
+    const localStep = document.getElementById('localStep');
+    const aoiPill = document.getElementById('aoiPill');
+    const genBtn = document.getElementById('generateBtn');
+    const inlineMsg = document.getElementById('inlineMsg');
+    const quickState = document.getElementById('quickState');
+    const quickN = document.getElementById('quickN');
+    const quickP = document.getElementById('quickP');
+    const localFile = document.getElementById('localFile');
+    const localFileMsg = document.getElementById('localFileMsg');
+    const localExtractBoundaryFirstEl = document.getElementById('localExtractBoundaryFirst');
+    const localBoundaryMsgEl = document.getElementById('localBoundaryMsg');
+    const selProvince = document.getElementById('selProvince');
+    const selCity = document.getElementById('selCity');
+    const selDistrict = document.getElementById('selDistrict');
+    const selStreet = document.getElementById('selStreet');
+    const btnLocate = document.getElementById('btnLocate');
+    const lngInput = document.getElementById('lngInput');
+    const latInput = document.getElementById('latInput');
+    const coordInput = document.getElementById('coordInput');
+    const btnLocateCoord = document.getElementById('btnLocateCoord');
+    const locateResult = document.getElementById('locateResult');
+    const locateModeBtns = Array.from(document.querySelectorAll('.locate-mode-btn'));
+    const locateCoordPanel = document.getElementById('locateCoordPanel');
+    const locateAdminPanel = document.getElementById('locateAdminPanel');
+    // ...existing code...
+    const dateStartEl = document.getElementById('dateStart');
+    const dateEndEl = document.getElementById('dateEnd');
+    const dateRangeSummaryEl = document.getElementById('dateRangeSummary');
+    const dateQuickBtns = Array.from(document.querySelectorAll('.date-quick-btn'));
+    const cloudCover = document.getElementById('cloudCover');
+    const cloudText = document.getElementById('cloudText');
+    const targetFertilizationDateEl = document.getElementById('targetFertilizationDate');
+    const maxSceneAgeDaysEl = document.getElementById('maxSceneAgeDays');
+    const cropTypeEl = document.getElementById('cropType');
+    const pushModeEl = document.getElementById('pushMode');
+    const droneSnWrapEl = document.getElementById('droneSnWrap');
+    const droneSnEl = document.getElementById('droneSn');
+    const datLabelEl = document.getElementById('datLabel');
+    const fertilizerTypeEl = document.getElementById('fertilizerType');
+    const fertilizerNitrogenHintEl = document.getElementById('fertilizerNitrogenHint');
+    const customNitrogenWrapEl = document.getElementById('customNitrogenWrap');
+    const customNitrogenPercentEl = document.getElementById('customNitrogenPercent');
+    const baselineModeEl = document.getElementById('baselineMode');
+    const nsEl = document.getElementById('Ns');
+    const rProductEl = document.getElementById('R_product');
+    const customDoseRangeToggleEl = document.getElementById('customDoseRangeToggle');
+    const customDoseRangeFieldsEl = document.getElementById('customDoseRangeFields');
+
+    const progressCapsule = document.getElementById('progressCapsule');
+    const progressMain = document.getElementById('progressMain');
+    const progressLabel = document.getElementById('progressLabel');
+    const progressFill = document.getElementById('progressFill');
+    const progressMeta = document.getElementById('progressMeta');
+    const logStream = document.getElementById('logStream');
+
+    const resultDrawer = document.getElementById('resultDrawer');
+    const mArea = document.getElementById('mArea');
+    const mFert = document.getElementById('mFert');
+    const mAvg = document.getElementById('mAvg');
+    const sceneInfo = document.getElementById('sceneInfo');
+    const fieldMaskInfo = document.getElementById('fieldMaskInfo');
+    const decisionInfo = document.getElementById('decisionInfo');
+    const algorithmSummaryEl = document.getElementById('algorithmSummary');
+    const actionableExplainEl = document.getElementById('actionableExplain');
+    const candidateScenesBoxEl = document.getElementById('candidateScenesBox');
+    const layersInfoBoxEl = document.getElementById('layersInfoBox');
+    const prescriptionDownloadBadge = document.getElementById('prescriptionDownloadBadge');
+    const downloadPkgBtn = document.getElementById('downloadPkgBtn');
+    const downloadTifBtn = document.getElementById('downloadTifBtn');
+    const sourceImageryPanel = document.getElementById('sourceImageryPanel');
+    const sourceImageryModeBadge = document.getElementById('sourceImageryModeBadge');
+    const sourceImagerySummary = document.getElementById('sourceImagerySummary');
+    const sourceImageryBands = document.getElementById('sourceImageryBands');
+    const downloadSourceBtn = document.getElementById('downloadSourceBtn');
+    const downloadSourceZipBtn = document.getElementById('downloadSourceZipBtn');
+    const downloadContext = document.getElementById('downloadContext');
+    const qrPanel = document.getElementById('qrPanel');
+    const qrImg = document.getElementById('qrImg');
+    const qrLink = document.getElementById('qrLink');
+    const replanBtn = document.getElementById('replanBtn');
+    const probeTooltip = document.getElementById('probeTooltip');
+    const legendItemsEl = document.getElementById('legendItems');
+    const renderSourceBadgeEl = document.getElementById('renderSourceBadge');
+
+    const FERTILIZER_N_PERCENT = {
+        urea: 46.0,
+        ammonium_sulfate: 21.0,
+        mono_ammonium_phosphate: 11.0
+    };
+
+    const DEFAULT_LEGEND_CONFIG = {
+        kind: 'dose_threshold',
+        base_product_kg_mu: 15.0,
+        thresholds: { low_max: 9.5, normal_max: 14.5 },
+        zones: [
+            { id: 1, name: 'low', label: '较好区', color: '#2ecc71' },
+            { id: 2, name: 'normal', label: '适中区', color: '#f1c40f' },
+            { id: 3, name: 'high', label: '偏弱区', color: '#e74c3c' }
+        ]
+    };
+    let currentLegendConfig = DEFAULT_LEGEND_CONFIG;
+    let currentRxMode = 'quantitative';
+
+    function normalizeLegendConfig(raw) {
+        const cfg = (raw && typeof raw === 'object') ? raw : {};
+        const zones = Array.isArray(cfg.zones) && cfg.zones.length ? cfg.zones : DEFAULT_LEGEND_CONFIG.zones;
+        const thresholds = cfg.thresholds || {};
+        const lowMax = Number(thresholds.low_max);
+        const normalMax = Number(thresholds.normal_max);
+        return {
+            kind: String(cfg.kind || DEFAULT_LEGEND_CONFIG.kind),
+            base_product_kg_mu: Number(cfg.base_product_kg_mu || DEFAULT_LEGEND_CONFIG.base_product_kg_mu),
+            thresholds: {
+                low_max: Number.isFinite(lowMax) ? lowMax : DEFAULT_LEGEND_CONFIG.thresholds.low_max,
+                normal_max: Number.isFinite(normalMax) ? normalMax : DEFAULT_LEGEND_CONFIG.thresholds.normal_max,
+            },
+            zones: zones.map((z, idx) => ({
+                id: Number(z.id || (idx + 1)),
+                name: String(z.name || ''),
+                label: String(z.label || z.name || `分区${idx + 1}`),
+                color: String(z.color || ['#2ecc71', '#f1c40f', '#e74c3c'][idx] || '#95a5a6')
+            }))
+        };
+    }
+
+    function findZone(cfg, idOrName) {
+        const zones = (cfg && cfg.zones) || [];
+        const byId = zones.find(z => Number(z.id) === Number(idOrName));
+        if (byId) return byId;
+        return zones.find(z => String(z.name) === String(idOrName)) || null;
+    }
+
+    function classifyDoseByLegend(v, cfg, mode) {
+        if (!Number.isFinite(v) || v <= 0) return null;
+        const safeCfg = normalizeLegendConfig(cfg);
+        if (String(mode || '').toLowerCase() === 'qualitative' || safeCfg.kind === 'zone_id') {
+            const zid = Math.round(v);
+            const zone = findZone(safeCfg, zid);
+            if (!zone) return null;
+            return {
+                zone,
+                color: zone.color,
+                growth: zone.label,
+                doseText: '分区模式（定性）',
+            };
+        }
+
+        const lowMax = Number(safeCfg.thresholds.low_max);
+        const normalMax = Number(safeCfg.thresholds.normal_max);
+        if (v < lowMax) {
+            const zone = findZone(safeCfg, 'low') || safeCfg.zones[0];
+            return { zone, color: zone.color, growth: zone.label, doseText: `${v.toFixed(2)} kg/亩` };
+        }
+        if (v <= normalMax) {
+            const zone = findZone(safeCfg, 'normal') || safeCfg.zones[1] || safeCfg.zones[0];
+            return { zone, color: zone.color, growth: zone.label, doseText: `${v.toFixed(2)} kg/亩` };
+        }
+        const zone = findZone(safeCfg, 'high') || safeCfg.zones[safeCfg.zones.length - 1];
+        return { zone, color: zone.color, growth: zone.label, doseText: `${v.toFixed(2)} kg/亩` };
+    }
+
+    function renderLegend(cfg, mode) {
+        const safeCfg = normalizeLegendConfig(cfg);
+        currentLegendConfig = safeCfg;
+        currentRxMode = String(mode || 'quantitative').toLowerCase();
+        const lowMax = safeCfg.thresholds.low_max;
+        const normalMax = safeCfg.thresholds.normal_max;
+        if (!legendItemsEl) return;
+
+        if (currentRxMode === 'qualitative' || safeCfg.kind === 'zone_id') {
+            legendItemsEl.innerHTML = safeCfg.zones
+                .sort((a, b) => Number(a.id) - Number(b.id))
+                .map(z => `<div class="legend-item"><span class="swatch" style="background:${escapeHtml(z.color)}"></span>${escapeHtml(z.label)}：分区 ${Number(z.id)}</div>`)
+                .join('');
+            return;
+        }
+
+        const lowZone = findZone(safeCfg, 'low') || safeCfg.zones[0];
+        const normalZone = findZone(safeCfg, 'normal') || safeCfg.zones[1] || safeCfg.zones[0];
+        const highZone = findZone(safeCfg, 'high') || safeCfg.zones[safeCfg.zones.length - 1];
+        legendItemsEl.innerHTML = [
+            `<div class="legend-item"><span class="swatch" style="background:${escapeHtml(highZone.color)}"></span>${escapeHtml(highZone.label)}：> ${normalMax.toFixed(2)} kg/亩</div>`,
+            `<div class="legend-item"><span class="swatch" style="background:${escapeHtml(normalZone.color)}"></span>${escapeHtml(normalZone.label)}：${lowMax.toFixed(2)} ~ ${normalMax.toFixed(2)} kg/亩</div>`,
+            `<div class="legend-item"><span class="swatch" style="background:${escapeHtml(lowZone.color)}"></span>${escapeHtml(lowZone.label)}：< ${lowMax.toFixed(2)} kg/亩</div>`
+        ].join('');
+    }
+
+    function escapeHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function toDateInputValue(date) {
+        const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }
+
+    function parseDateInputValue(value) {
+        const text = String(value || '').trim();
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+        if (!m) return null;
+        const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function addDays(date, days) {
+        const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        d.setDate(d.getDate() + Number(days || 0));
+        return d;
+    }
+
+    function markActiveDateQuickButton(activeButton) {
+        dateQuickBtns.forEach(btn => btn.classList.toggle('active', btn === activeButton));
+    }
+
+    function updateDateRangeSummary() {
+        const startDate = parseDateInputValue(dateStartEl.value);
+        const endDate = parseDateInputValue(dateEndEl.value);
+        if (!startDate || !endDate) {
+            dateRangeSummaryEl.textContent = '请选择完整的检索日期范围。';
+            dateRangeSummaryEl.style.color = 'var(--warn)';
+            return false;
+        }
+        const days = Math.round((endDate - startDate) / 86400000) + 1;
+        if (days <= 0) {
+            dateRangeSummaryEl.textContent = '起始日期不能晚于结束日期。';
+            dateRangeSummaryEl.style.color = 'var(--danger)';
+            return false;
+        }
+        dateRangeSummaryEl.textContent = `当前检索 ${dateStartEl.value} 至 ${dateEndEl.value}，共 ${days} 天；目标追肥日 ${targetFertilizationDateEl.value || dateEndEl.value}。`;
+        dateRangeSummaryEl.style.color = '#b8cbe3';
+        return true;
+    }
+
+    function applyDateRangeFromToday(days, activeButton = null) {
+        const today = new Date();
+        const spanDays = Math.max(1, Number(days || 1));
+        dateEndEl.value = toDateInputValue(today);
+        dateStartEl.value = toDateInputValue(addDays(today, -(spanDays - 1)));
+        targetFertilizationDateEl.value = dateEndEl.value;
+        markActiveDateQuickButton(activeButton);
+        updateDateRangeSummary();
+    }
+
+    function initializeDateDefaults() {
+        const defaultButton = dateQuickBtns.find(btn => Number(btn.dataset.days) === 30) || null;
+        applyDateRangeFromToday(30, defaultButton);
+    }
+
+    function computeGeoJsonBbox(geojson) {
+        const coords = [];
+        function walk(node) {
+            if (!Array.isArray(node)) return;
+            if (node.length >= 2 && typeof node[0] === 'number' && typeof node[1] === 'number') {
+                coords.push([Number(node[0]), Number(node[1])]);
+                return;
+            }
+            node.forEach(walk);
+        }
+        const geom = geojson && geojson.type === 'Feature' ? geojson.geometry : geojson;
+        walk(geom && geom.coordinates);
+        if (!coords.length) return null;
+        const xs = coords.map(p => p[0]).filter(Number.isFinite);
+        const ys = coords.map(p => p[1]).filter(Number.isFinite);
+        if (!xs.length || !ys.length) return null;
+        return {
+            west: Math.min(...xs),
+            east: Math.max(...xs),
+            south: Math.min(...ys),
+            north: Math.max(...ys),
+        };
+    }
+
+    function formatBbox(bbox) {
+        if (!bbox) return '-';
+        return `W ${Number(bbox.west).toFixed(6)}, E ${Number(bbox.east).toFixed(6)}, S ${Number(bbox.south).toFixed(6)}, N ${Number(bbox.north).toFixed(6)}`;
+    }
+
+    function resetResultDownloadState() {
+        resultDrawer.classList.remove('visible');
+        prescriptionDownloadBadge.textContent = '等待生成';
+        downloadContext.textContent = '当前处方参数：-';
+        downloadPkgBtn.href = '#';
+        downloadPkgBtn.style.display = 'none';
+        downloadTifBtn.href = '#';
+        downloadTifBtn.style.display = 'none';
+        sourceImageryPanel.style.display = 'none';
+        sourceImageryModeBadge.textContent = '6 波段';
+        sourceImagerySummary.textContent = '波段：-';
+        sourceImageryBands.innerHTML = '';
+        downloadSourceBtn.href = '#';
+        downloadSourceBtn.style.display = 'none';
+        downloadSourceZipBtn.href = '#';
+        downloadSourceZipBtn.style.display = 'none';
+        qrPanel.style.display = 'none';
+        qrImg.src = '';
+        qrLink.href = '#';
+    }
+
+    function clearGeneratedResultState(options = {}) {
+        const clearPreferredScene = options.clearPreferredScene !== false;
+        selectedScene = null;
+        candidateScenes = [];
+        qualityResult = null;
+        prescriptionResult = null;
+        previewUrl = '';
+        downloadUrl = '';
+        activeTaskId = '';
+        if (clearPreferredScene) preferredSceneId = '';
+        resetResultDownloadState();
+        fieldMaskInfo.style.display = 'none';
+        fieldMaskInfo.textContent = '';
+        decisionInfo.style.display = 'none';
+        decisionInfo.innerHTML = '';
+        algorithmSummaryEl.style.display = 'none';
+        algorithmSummaryEl.innerHTML = '';
+        actionableExplainEl.style.display = 'none';
+        actionableExplainEl.innerHTML = '';
+        candidateScenesBoxEl.style.display = 'none';
+        candidateScenesBoxEl.innerHTML = '';
+        layersInfoBoxEl.style.display = 'none';
+        layersInfoBoxEl.innerHTML = '';
+        sceneInfo.textContent = '等待生成处方';
+        mArea.textContent = '-';
+        mFert.textContent = '-';
+        mAvg.textContent = '-';
+        mFert.classList.remove('metric-note');
+        mAvg.classList.remove('metric-note');
+        if (rxLayer) {
+            try { map.removeLayer(rxLayer); } catch (_) {}
+            rxLayer = null;
+        }
+        if (maskLayer) {
+            try { map.removeLayer(maskLayer); } catch (_) {}
+            maskLayer = null;
+        }
+        rxRaster = null;
+        probeTooltip.style.display = 'none';
+    }
+
+    const REQUEST_TIMEOUT_MS = {
+        auto: 12 * 60 * 1000,
+        local: 12 * 60 * 1000,
+        raster: 90000,
+    };
+    let FRONTEND_RASTER_PARSE_MAX_MB = 24;
+
+    async function probeContentLength(url) {
+        try {
+            const headResp = await fetchWithTimeout(url, { method: 'HEAD' }, 12000);
+            const header = String(headResp.headers.get('content-length') || '').trim();
+            const bytes = Number(header);
+            return Number.isFinite(bytes) && bytes > 0 ? bytes : null;
+        } catch (_e) {
+            return null;
+        }
+    }
+
+    async function loadRuntimeConfig() {
+        try {
+            const resp = await fetchWithTimeout('/api/config', {}, 12000);
+            if (!resp.ok) return;
+            const cfg = await resp.json();
+            const cap = Number(cfg.frontend_raster_parse_max_mb);
+            if (Number.isFinite(cap) && cap > 0) {
+                FRONTEND_RASTER_PARSE_MAX_MB = cap;
+            }
+        } catch (_e) {
+            // Keep local defaults when runtime config is unavailable.
+        }
+    }
+
+    function unwrapApiData(payload) {
+        return (payload && typeof payload === 'object' && payload.data) ? payload.data : payload;
+    }
+
+    function extractApiErrorMessage(payload, fallbackMsg) {
+        const fallback = String(fallbackMsg || '请求失败').trim();
+        if (typeof payload === 'string') {
+            const text = payload.trim();
+            return text || fallback;
+        }
+        const raw = (payload && typeof payload === 'object') ? payload : {};
+        const detail = raw.detail;
+        let detailText = '';
+        if (typeof detail === 'string') {
+            detailText = detail.trim();
+        } else if (Array.isArray(detail) && detail.length > 0) {
+            detailText = String(detail[0] && (detail[0].msg || detail[0].message || detail[0]))
+                .trim();
+        } else if (detail && typeof detail === 'object') {
+            detailText = String(detail.message || detail.msg || '').trim();
+        }
+        const msg = String(raw.message || raw.msg || detailText || '').trim();
+        return msg || fallback;
+    }
+
+    function resolveRxTilesMetaUrl(resultData, rasterRenderUrl) {
+        const assets = (resultData && typeof resultData === 'object' && resultData.download_assets && typeof resultData.download_assets === 'object')
+            ? resultData.download_assets
+            : {};
+        const renderTiles = (assets.render_tiles && typeof assets.render_tiles === 'object') ? assets.render_tiles : {};
+        const metaUrl = String(renderTiles.meta_url || '').trim();
+        if (metaUrl) return metaUrl;
+        if (!rasterRenderUrl) return '';
+        return `/api/rx-render-tiles/meta?render_url=${encodeURIComponent(String(rasterRenderUrl))}`;
+    }
+
+    async function renderRxTiles(resultData, rasterRenderUrl) {
+        const metaUrl = resolveRxTilesMetaUrl(resultData, rasterRenderUrl);
+        if (!metaUrl) throw new Error('缺少处方瓦片元数据地址。');
+        const resp = await fetchWithTimeout(metaUrl, {}, REQUEST_TIMEOUT_MS.raster);
+        const payload = await resp.json();
+        const meta = unwrapApiData(payload) || {};
+        if (!resp.ok) {
+            throw new Error(extractApiErrorMessage(payload, '处方瓦片元数据获取失败'));
+        }
+
+        const tileUrlTemplate = String(meta.tile_url_template || '').trim();
+        if (!tileUrlTemplate) {
+            throw new Error('处方瓦片模板缺失。');
+        }
+
+        if (rxLayer) map.removeLayer(rxLayer);
+        rxLayer = L.tileLayer(tileUrlTemplate, {
+            minZoom: Number(meta.min_zoom || 0),
+            maxZoom: Number(meta.max_zoom || 22),
+            opacity: 0.72,
+        });
+        rxLayer.addTo(map);
+        keepEsriLabelsOnTop();
+        rxRaster = null;
+
+        const bounds = Array.isArray(meta.bounds) ? meta.bounds : null;
+        if (bounds && bounds.length === 2) {
+            map.fitBounds([
+                [Number(bounds[0][0]), Number(bounds[0][1])],
+                [Number(bounds[1][0]), Number(bounds[1][1])],
+            ]);
+        }
+    }
+
+
+    async function fetchWithTimeout(url, options, timeoutMs) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), Math.max(3000, Number(timeoutMs || 0)));
+        try {
+            const req = Object.assign({}, options || {}, { signal: ctrl.signal });
+            return await fetch(url, req);
+        } catch (e) {
+            if (e && e.name === 'AbortError') {
+                throw new Error(`请求超时（>${Math.round((timeoutMs || 0) / 1000)}s）：${url}`);
+            }
+            throw e;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    function addLog(msg) {
+        const stamp = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+        const line = `<div>[${stamp}] ${escapeHtml(msg)}</div>`;
+        logStream.insertAdjacentHTML('beforeend', line);
+        logStream.scrollTop = logStream.scrollHeight;
+    }
+
+    function setProgress(percent, label) {
+        progressFill.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+        progressMeta.textContent = `${Math.round(percent)}%`;
+        progressLabel.textContent = label || progressLabel.textContent;
+    }
+
+    function showProgress(label) {
+        progressCapsule.style.display = 'block';
+        progressCapsule.classList.remove('expanded');
+        logStream.innerHTML = '';
+        setProgress(3, label || '开始处理...');
+    }
+
+    function hideProgress() {
+        if (fakeProgressTimer) {
+            clearInterval(fakeProgressTimer);
+            fakeProgressTimer = null;
+        }
+        setProgress(100, '处理完成');
+        setTimeout(() => {
+            progressCapsule.style.display = 'none';
+            progressCapsule.classList.remove('expanded');
+        }, 900);
+    }
+
+    function runFakeProgress() {
+        if (fakeProgressTimer) clearInterval(fakeProgressTimer);
+        fakeProgressTimer = setInterval(() => {
+            const current = parseFloat(progressFill.style.width || '0') || 0;
+            if (current < 85) {
+                const next = current + Math.max(1, (85 - current) * 0.1);
+                setProgress(next, progressLabel.textContent);
+            }
+        }, 600);
+    }
+
+    function setAOIReady(ready) {
+        const wasDisabled = genBtn.disabled;
+        genBtn.disabled = !ready;
+        aoiPill.classList.toggle('ready', !!ready);
+        aoiPill.textContent = ready ? '⬟ AOI 已锁定，可执行处方生成' : '⬟ 未锁定 AOI，请在地图右上角绘制';
+        inlineMsg.textContent = ready ? '已检测到 AOI，点击下方按钮开始计算。' : '提示：完成 AOI 绘制后按钮将自动点亮。';
+        if (ready && wasDisabled) {
+            genBtn.classList.remove('pulse-ready');
+            void genBtn.offsetWidth;
+            genBtn.classList.add('pulse-ready');
+            setTimeout(() => genBtn.classList.remove('pulse-ready'), 1000);
+        }
+    }
+
+    function _executionStateLabel(rawState, isQualitative) {
+        const key = String(rawState || '').toLowerCase();
+        if (key === 'quantitative_ready') return '可执行';
+        if (key === 'quantitative_low_confidence') return '低置信可执行';
+        if (key === 'qualitative_reference') return '仅参考';
+        return isQualitative ? '仅参考' : '待判定';
+    }
+
+    function setQuickSummary({ executionState, nText, pText }) {
+        if (quickState) quickState.textContent = executionState || '--';
+        if (quickN) quickN.textContent = nText || '--';
+        if (quickP) quickP.textContent = pText || '--';
+    }
+
+    function setRenderSourceBadge(sourceText) {
+        if (!renderSourceBadgeEl) return;
+        const src = String(sourceText || '未加载');
+        renderSourceBadgeEl.textContent = `渲染：${src}`;
+        renderSourceBadgeEl.classList.remove('preview', 'execution', 'fallback', 'tiles');
+        if (src === '预览图') {
+            renderSourceBadgeEl.classList.add('preview');
+        } else if (src === '执行图') {
+            renderSourceBadgeEl.classList.add('execution');
+        } else if (src === '后端瓦片') {
+            renderSourceBadgeEl.classList.add('tiles');
+        } else {
+            renderSourceBadgeEl.classList.add('fallback');
+        }
+    }
+
+    renderLegend(DEFAULT_LEGEND_CONFIG, 'quantitative');
+
+    function executeFlyTo(lat, lng, zoomLevel, successMsg) {
+        map.flyTo([lat, lng], zoomLevel, { animate: true, duration: 1.5 });
+        if (locateMarker) {
+            map.removeLayer(locateMarker);
+        }
+        locateMarker = L.marker([lat, lng]).addTo(map);
+
+        locateResult.style.display = 'block';
+        locateResult.style.color = 'var(--good)';
+        locateResult.innerText = `✅ ${successMsg}`;
+
+        drawnItems.clearLayers();
+        currentAOI = null;
+        setAOIReady(false);
+        if (rxLayer) {
+            map.removeLayer(rxLayer);
+            rxLayer = null;
+            rxRaster = null;
+        }
+        resultDrawer.classList.remove('visible');
+    }
+
+    function showLocateError(msg) {
+        locateResult.style.display = 'block';
+        locateResult.style.color = 'var(--danger)';
+        locateResult.innerText = `❌ ${msg}`;
+    }
+
+    function switchLocateMode(mode) {
+        const isAdmin = mode === 'admin';
+        locateModeBtns.forEach(btn => {
+            btn.classList.toggle('active', String(btn.dataset.locateMode || '') === mode);
+        });
+        locateCoordPanel.classList.toggle('active', !isAdmin);
+        locateAdminPanel.classList.toggle('active', isAdmin);
+        if (isAdmin && !districtRootLoaded) {
+            districtRootLoaded = true;
+            scheduleLoadDistricts('中国', selProvince, [selCity, selDistrict, selStreet]);
+        }
+    }
+
+    // ...existing code...
+
+    function setSelectOptions(selectEl, placeholder, districts) {
+        selectEl.innerHTML = '';
+        const first = document.createElement('option');
+        first.value = '';
+        first.textContent = placeholder;
+        selectEl.appendChild(first);
+
+        (districts || []).forEach((sub) => {
+            const opt = document.createElement('option');
+            opt.value = sub.name || '';
+            opt.textContent = sub.name || '';
+            opt.dataset.center = sub.center || '';
+            selectEl.appendChild(opt);
+        });
+
+        selectEl.disabled = !(districts && districts.length);
+    }
+
+    function clearLowerSelects(selects) {
+        selects.forEach((sel) => {
+            setSelectOptions(sel, '-- 请选择 --', []);
+            sel.disabled = true;
+        });
+    }
+
+    function cancelDistrictLoad() {
+    if (districtDebounceTimer) {
+        clearTimeout(districtDebounceTimer);
+        districtDebounceTimer = null;
+    }
+    if (districtAbortController) {
+        districtAbortController.abort();
+        districtAbortController = null;
+    }
+    districtLoading = false;
+}
+
+    function scheduleLoadDistricts(keyword, targetSelect, lowerSelects) {
+    const safeKeyword = String(keyword || '').trim();
+    if (!safeKeyword) return;
+
+    locateResult.style.display = 'block';
+    locateResult.style.color = 'var(--text-sub)';
+    locateResult.innerText = '正在加载行政区划...';
+
+    clearLowerSelects(lowerSelects);
+    setSelectOptions(targetSelect, '-- 请选择 --', []);
+
+    if (districtDebounceTimer) {
+        clearTimeout(districtDebounceTimer);
+        districtDebounceTimer = null;
+    }
+
+    districtDebounceTimer = setTimeout(() => {
+        districtDebounceTimer = null;
+        void loadDistrictsNow(safeKeyword, targetSelect);
+    }, DISTRICT_LOAD_DEBOUNCE_MS);
+}
+
+    async function loadDistrictsNow(keyword, targetSelect) {
+        if (!keyword) return;
+        if (districtLoading) return;
+        districtLoading = true;
+
+        try {
+            locateResult.style.display = 'block';
+            locateResult.style.color = 'var(--text-sub)';
+            locateResult.innerText = '正在请求高德地图数据...';
+
+            const response = await fetch(`/api/district?keywords=${encodeURIComponent(keyword)}&subdistrict=1`);
+            const res = await response.json();
+
+            if (res.status === '1' && res.districts && res.districts.length > 0) {
+                const subList = res.districts[0].districts || [];
+                setSelectOptions(targetSelect, '-- 请选择 --', subList);
+
+                if (subList.length > 0) {
+                    locateResult.style.color = 'var(--good)';
+                    locateResult.innerText = `✅ 已加载 ${subList.length} 条行政区划`;
+                } else {
+                    locateResult.style.color = 'var(--good)';
+                    locateResult.innerText = '✅ 已是最底层区域，请直接点击【🎯 飞至该区域】';
+                }
+            } else {
+                showLocateError(res.detail || "高德请求失败，请检查 Key 配额");
+            }
+        } catch (error) {
+            showLocateError("网络请求失败");
+        } finally {
+            districtLoading = false;
+        }
+    }
+
+    function updateCenterFromSelect(selectEl, zoomLevel) {
+        if (!selectEl || !selectEl.value) return;
+        const opt = selectEl.options[selectEl.selectedIndex];
+        const center = String(opt.dataset.center || '').trim();
+        if (!center || !center.includes(',')) return;
+        currentCenter = center;
+        currentZoom = zoomLevel;
+    }
+
+    selProvince.addEventListener('change', () => {
+        updateCenterFromSelect(selProvince, 7);
+        const val = selProvince.value;
+        if (!val) {
+            cancelDistrictLoad();
+            clearLowerSelects([selCity, selDistrict, selStreet]);
+            return;
+        }
+        scheduleLoadDistricts(val, selCity, [selDistrict, selStreet]);
+    });
+
+    selCity.addEventListener('change', () => {
+        updateCenterFromSelect(selCity, 10);
+        const val = selCity.value;
+        if (!val) {
+            cancelDistrictLoad();
+            clearLowerSelects([selDistrict, selStreet]);
+            return;
+        }
+        scheduleLoadDistricts(val, selDistrict, [selStreet]);
+    });
+
+    selDistrict.addEventListener('change', () => {
+        updateCenterFromSelect(selDistrict, 13);
+        const val = selDistrict.value;
+        if (!val) {
+            cancelDistrictLoad();
+            clearLowerSelects([selStreet]);
+            return;
+        }
+        scheduleLoadDistricts(val, selStreet, []);
+    });
+
+    selStreet.addEventListener('change', () => {
+        updateCenterFromSelect(selStreet, 16);
+    });
+
+    // ...existing code...
+
+    btnLocate.addEventListener('click', () => {
+        if (!selDistrict.value && !selStreet.value) {
+            showLocateError('请至少选择到区县/乡镇级别，再执行定位。');
+            return;
+        }
+        if (!currentCenter) {
+            showLocateError('当前区域中心点缺失，请重新选择。');
+            return;
+        }
+
+        const coords = String(currentCenter).split(',');
+        const lng = Number(coords[0]);
+        const lat = Number(coords[1]);
+
+        executeFlyTo(lat, lng, currentZoom, '已飞至该区域，请使用右上角多边形工具框选农田。');
+    });
+
+    function parseManualCoordinate() {
+        const pasted = String(coordInput.value || '').trim();
+        let lngText = String(lngInput.value || '').trim();
+        let latText = String(latInput.value || '').trim();
+
+        if (pasted) {
+            const parts = pasted
+                .replace(/[，\s]+/g, ',')
+                .split(',')
+                .map(x => x.trim())
+                .filter(Boolean);
+            if (parts.length >= 2) {
+                lngText = parts[0];
+                latText = parts[1];
+                lngInput.value = lngText;
+                latInput.value = latText;
+            }
+        }
+
+        const lng = Number(lngText);
+        const lat = Number(latText);
+        if (!Number.isFinite(lng) || !Number.isFinite(lat)) {
+            throw new Error('请填写有效的经度和纬度，例如 121.300000,31.500000。');
+        }
+        if (lng < -180 || lng > 180) {
+            throw new Error('经度必须在 -180 到 180 之间。');
+        }
+        if (lat < -90 || lat > 90) {
+            throw new Error('纬度必须在 -90 到 90 之间。');
+        }
+        return { lng, lat };
+    }
+
+    function locateByManualCoordinate() {
+        try {
+            const { lng, lat } = parseManualCoordinate();
+            currentCenter = `${lng},${lat}`;
+            currentZoom = 17;
+            executeFlyTo(lat, lng, currentZoom, `已定位到 ${lng.toFixed(6)}, ${lat.toFixed(6)}，请使用右上角多边形工具框选农田。`);
+        } catch (e) {
+            showLocateError(e.message || String(e));
+        }
+    }
+
+    btnLocateCoord.addEventListener('click', locateByManualCoordinate);
+    [lngInput, latInput, coordInput].forEach((el) => {
+        el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                locateByManualCoordinate();
+            }
+        });
+    });
+
+    locateModeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            switchLocateMode(String(btn.dataset.locateMode || 'coord'));
+        });
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        await loadRuntimeConfig();
+    });
+
+    function switchTab(mode) {
+        activeSource = mode;
+        const isAuto = mode === 'auto';
+        tabAuto.classList.toggle('active', isAuto);
+        tabLocal.classList.toggle('active', !isAuto);
+        autoStep.style.display = isAuto ? 'block' : 'none';
+        localStep.style.display = isAuto ? 'none' : 'block';
+    }
+
+    tabAuto.addEventListener('click', () => switchTab('auto'));
+    tabLocal.addEventListener('click', () => switchTab('local'));
+
+    cloudCover.addEventListener('input', () => {
+        cloudText.textContent = `${cloudCover.value}%`;
+    });
+
+    dateQuickBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (btn.dataset.range === 'today') {
+                applyDateRangeFromToday(1, btn);
+                return;
+            }
+            applyDateRangeFromToday(Number(btn.dataset.days || 30), btn);
+        });
+    });
+
+    dateStartEl.addEventListener('change', () => {
+        markActiveDateQuickButton(null);
+        updateDateRangeSummary();
+    });
+
+    dateEndEl.addEventListener('change', () => {
+        markActiveDateQuickButton(null);
+        if (dateEndEl.value) {
+            targetFertilizationDateEl.value = dateEndEl.value;
+        }
+        updateDateRangeSummary();
+    });
+
+    targetFertilizationDateEl.addEventListener('change', updateDateRangeSummary);
+
+    function refreshFertilizerNitrogenView() {
+        const ftype = String(fertilizerTypeEl.value || 'urea').trim();
+        if (ftype === 'custom') {
+            customNitrogenWrapEl.style.display = 'block';
+            const v = Number(customNitrogenPercentEl.value);
+            fertilizerNitrogenHintEl.textContent = Number.isFinite(v) && v > 0 ? `当前含氮量：${v}%` : '请填写自定义含氮量 (%)';
+            return;
+        }
+        customNitrogenWrapEl.style.display = 'none';
+        const pct = FERTILIZER_N_PERCENT[ftype];
+        fertilizerNitrogenHintEl.textContent = Number.isFinite(pct) ? `当前含氮量：${pct}%` : '当前含氮量：-';
+    }
+
+    function getCurrentCropType() {
+        return String((cropTypeEl && cropTypeEl.value) || 'rice').trim().toLowerCase() || 'rice';
+    }
+
+    function refreshGrowthLabel() {
+        if (!datLabelEl) return;
+        datLabelEl.textContent = getCurrentCropType() === 'wheat' ? '生育天数 DAT（播种/返青后）' : '生育天数 DAT（移栽后）';
+    }
+
+    function refreshBaselineModeView() {
+        const mode = String((baselineModeEl && baselineModeEl.value) || 'nitrogen_target').trim().toLowerCase();
+        if (nsEl) nsEl.disabled = mode === 'product_rate';
+        if (rProductEl) rProductEl.disabled = mode !== 'product_rate' && !customDoseRangeToggleEl.checked;
+    }
+
+    function collectPushParams() {
+        const pushMode = String((pushModeEl && pushModeEl.value) || 'local_qr').trim().toLowerCase() || 'local_qr';
+        const droneSn = String((droneSnEl && droneSnEl.value) || '').trim();
+        if (pushMode === 'dji_cloud' && !droneSn) {
+            throw new Error('企业云端下发模式必须填写无人机编号 drone_sn。');
+        }
+        return { push_mode: pushMode, drone_sn: droneSn };
+    }
+
+    function refreshPushModeView() {
+        const mode = String((pushModeEl && pushModeEl.value) || 'local_qr').trim().toLowerCase();
+        droneSnWrapEl.style.display = (mode === 'dji_cloud') ? 'block' : 'none';
+    }
+
+    function collectFertilizerParams() {
+        const fertilizerType = String(fertilizerTypeEl.value || 'urea').trim();
+        const baselineMode = String((baselineModeEl && baselineModeEl.value) || 'nitrogen_target').trim().toLowerCase();
+        const Ns = Number((nsEl && nsEl.value) || 100);
+        const R_product = Number((rProductEl && rProductEl.value) || 15);
+        const displayUnit = document.getElementById('fertilizer_rate_unit').value;
+        const RProductKgMu = R_product / (displayUnit === 'KG_PER_HA' ? 15 : 1);
+        if (!Number.isFinite(Ns) || Ns <= 0) {
+            throw new Error('目标施氮量 Ns 必须大于 0。');
+        }
+        if (baselineMode === 'product_rate' && (!Number.isFinite(RProductKgMu) || RProductKgMu <= 0)) {
+            throw new Error('商品肥基准施用量 R_product 必须大于 0。');
+        }
+        if (!['nitrogen_target', 'product_rate'].includes(baselineMode)) {
+            throw new Error('施肥基准参数非法。');
+        }
+        const productPayload = baselineMode === 'product_rate' ? RProductKgMu : null;
+        if (fertilizerType === 'custom') {
+            const v = Number(customNitrogenPercentEl.value);
+            if (!Number.isFinite(v) || v <= 0 || v > 100) {
+                throw new Error('自定义肥料时，请填写 0~100 之间的含氮量(%)。');
+            }
+            return { fertilizer_type: fertilizerType, nitrogen_percent: v, baseline_mode: baselineMode, Ns, R_product: productPayload, ...collectDoseControlParams() };
+        }
+        return { fertilizer_type: fertilizerType, nitrogen_percent: null, baseline_mode: baselineMode, Ns, R_product: productPayload, ...collectDoseControlParams() };
+    }
+
+    function collectDoseControlParams() {
+        const enabled = Boolean(document.getElementById('customDoseRangeToggle')?.checked);
+        if (!enabled) return { dose_control_mode: 'AUTO', min_rate_kg_per_mu: null, max_rate_kg_per_mu: null };
+        const normalized = normalizeFertilizerControlInput();
+        return { dose_control_mode: 'USER_RANGE', min_rate_kg_per_mu: normalized.minimumKgMu, max_rate_kg_per_mu: normalized.maximumKgMu };
+    }
+
+    function captureFertilizerResultControlSnapshot(fertilizerParams) {
+        const enabled = fertilizerParams.dose_control_mode === 'USER_RANGE';
+        const displayUnit = document.getElementById('fertilizer_rate_unit').value;
+        if (!enabled) {
+            const hasProductBaseline = fertilizerParams.baseline_mode === 'product_rate' && Number.isFinite(fertilizerParams.R_product);
+            return FertilizerResultCard.createControlSnapshot({
+                enabled: false,
+                displayUnit,
+                baseRateKgMu: hasProductBaseline ? fertilizerParams.R_product : null,
+            });
+        }
+        const normalized = normalizeFertilizerControlInput();
+        return FertilizerResultCard.createControlSnapshot({
+            enabled: true,
+            inputMode: document.getElementById('fertilizer_control_method').value,
+            displayUnit,
+            baseRateKgMu: normalized.baseKgMu,
+            minRateKgMu: normalized.minimumKgMu,
+            maxRateKgMu: normalized.maximumKgMu,
+            lowerAdjustmentPercent: document.getElementById('lower_adjustment_percent').value,
+            upperAdjustmentPercent: document.getElementById('upper_adjustment_percent').value,
+        });
+    }
+
+    function fertilizerUnitLabel(unit) { return unit === 'KG_PER_HA' ? '公斤/公顷' : '公斤/亩'; }
+
+    function updateBaseFertilizerUnitHint() {
+        const hint = document.getElementById('baseFertilizerUnitHint');
+        const input = document.getElementById('R_product');
+        const unit = document.getElementById('fertilizer_rate_unit').value;
+        const value = Number(input.value);
+        if (!Number.isFinite(value) || value <= 0) { hint.textContent = ''; return; }
+        const alternateUnit = unit === 'KG_PER_HA' ? 'KG_PER_MU' : 'KG_PER_HA';
+        const alternateValue = convertFertilizerDisplayValue(value, unit, alternateUnit);
+        hint.textContent = `商品肥基准：${value.toFixed(2)} ${fertilizerUnitLabel(unit)}；等价 ${alternateValue.toFixed(2)} ${fertilizerUnitLabel(alternateUnit)}。`;
+    }
+
+    function convertFertilizerDisplayValue(value, fromUnit, toUnit) {
+        if (!Number.isFinite(value) || fromUnit === toUnit) return value;
+        return fromUnit === 'KG_PER_MU' ? value * 15 : value / 15;
+    }
+
+    function handleFertilizerUnitChange() {
+        const unitEl = document.getElementById('fertilizer_rate_unit');
+        const fromUnit = unitEl.dataset.previousUnit || 'KG_PER_MU';
+        const toUnit = unitEl.value;
+        for (const id of ['R_product', 'min_rate_kg_per_mu', 'max_rate_kg_per_mu']) {
+            const input = document.getElementById(id);
+            const value = Number(input.value);
+            if (input.value.trim() && Number.isFinite(value)) input.value = String(Number(convertFertilizerDisplayValue(value, fromUnit, toUnit).toFixed(6)));
+        }
+        unitEl.dataset.previousUnit = toUnit;
+        updateFertilizerControlView();
+    }
+
+    function normalizeFertilizerControlInput() {
+        const unit = document.getElementById('fertilizer_rate_unit').value;
+        if (!['KG_PER_MU', 'KG_PER_HA'].includes(unit)) throw new Error('请选择施肥量单位。');
+        const baseText = document.getElementById('R_product').value.trim();
+        const base = Number(baseText);
+        if (!baseText || !Number.isFinite(base) || base <= 0) throw new Error('基准施肥量必须是大于 0 的有限数值。');
+        const method = document.getElementById('fertilizer_control_method').value;
+        let minimum;
+        let maximum;
+        if (method === 'ABSOLUTE_RANGE') {
+            const minText = document.getElementById('min_rate_kg_per_mu').value.trim();
+            const maxText = document.getElementById('max_rate_kg_per_mu').value.trim();
+            minimum = Number(minText);
+            maximum = Number(maxText);
+            if (!minText || !maxText || !Number.isFinite(minimum) || !Number.isFinite(maximum) || minimum < 0 || maximum <= 0 || minimum > maximum) throw new Error('最低施肥量须 ≥ 0，最高施肥量须 > 0，且最低值不能大于最高值。');
+        } else if (method === 'RELATIVE_PERCENT') {
+            const downText = document.getElementById('lower_adjustment_percent').value.trim();
+            const upText = document.getElementById('upper_adjustment_percent').value.trim();
+            const down = Number(downText);
+            const up = Number(upText);
+            if (!downText || !upText || !Number.isFinite(down) || !Number.isFinite(up) || down < 0 || down >= 100 || up < 0) throw new Error('最大下调须在 0%（含）到 100%（不含）之间，最大上调须 ≥ 0%。');
+            minimum = base * (1 - down / 100);
+            maximum = base * (1 + up / 100);
+        } else { throw new Error('请选择控制方式。'); }
+        const divisor = unit === 'KG_PER_HA' ? 15 : 1;
+        return { unit, base, minimum, maximum, baseKgMu: base / divisor, minimumKgMu: minimum / divisor, maximumKgMu: maximum / divisor };
+    }
+
+    function updateFertilizerControlView() {
+        const enabled = Boolean(customDoseRangeToggleEl.checked);
+        const baselineMode = String((baselineModeEl && baselineModeEl.value) || 'nitrogen_target').trim().toLowerCase();
+        customDoseRangeFieldsEl.style.display = (enabled || baselineMode === 'product_rate') ? 'block' : 'none';
+        document.getElementById('doseControlMethodFields').style.display = enabled ? 'block' : 'none';
+        document.getElementById('autoDoseControlHint').style.display = enabled ? 'none' : 'block';
+        refreshBaselineModeView();
+        const method = document.getElementById('fertilizer_control_method').value;
+        document.getElementById('absoluteDoseRangeFields').style.display = method === 'ABSOLUTE_RANGE' ? 'grid' : 'none';
+        document.getElementById('relativeDoseRangeFields').style.display = method === 'RELATIVE_PERCENT' ? 'grid' : 'none';
+        const unit = document.getElementById('fertilizer_rate_unit').value;
+        updateBaseFertilizerUnitHint();
+        document.getElementById('minFertilizerRateLabel').textContent = `最低商品肥施用量（${fertilizerUnitLabel(unit)}）`;
+        document.getElementById('maxFertilizerRateLabel').textContent = `最高商品肥施用量（${fertilizerUnitLabel(unit)}）`;
+        const summary = document.getElementById('fertilizerControlSummary');
+        const error = document.getElementById('fertilizerControlError');
+        if (!enabled) { summary.textContent = ''; error.style.display = 'none'; return; }
+        try {
+            const value = normalizeFertilizerControlInput();
+            summary.textContent = `基准：${value.baseKgMu.toFixed(2)} kg/亩（${(value.baseKgMu * 15).toFixed(2)} kg/ha）；允许范围：${value.minimumKgMu.toFixed(2)}–${value.maximumKgMu.toFixed(2)} kg/亩；等价：${(value.minimumKgMu * 15).toFixed(2)}–${(value.maximumKgMu * 15).toFixed(2)} kg/ha。`;
+            error.style.display = 'none';
+        } catch (err) { summary.textContent = ''; error.textContent = err.message; error.style.display = 'block'; }
+    }
+
+    function buildDecisionReasonMessage(data, decision) {
+        const reasons = Array.isArray(decision?.reasons) ? decision.reasons.map(x => String(x)) : [];
+        const hasCloud = reasons.includes('cloud_cover_exceeded') || reasons.includes('field_cloud_mask_too_high');
+        const hasAge = reasons.includes('scene_age_exceeded');
+        const isDatBlocked = (data && data.allow_quant === false);
+
+        const parts = [];
+        if (isDatBlocked) {
+            parts.push('当前生育阶段不支持定量追肥处方。');
+        }
+        if (hasCloud) {
+            parts.push('当前场景云量超过定量处方阈值，已切换为定性分区结果。');
+        }
+        if (hasAge) {
+            parts.push('影像时效超出允许窗口，已切换为定性分区结果。');
+        }
+        if (!parts.length && String(decision?.mode || '').toLowerCase() === 'qualitative') {
+            parts.push('当前条件触发了定性分析模式，不提供绝对施肥量。');
+        }
+        return parts.join(' ');
+    }
+
+    function buildDecisionReasonLabels(data, decision) {
+        const reasons = Array.isArray(decision?.reasons) ? decision.reasons.map(x => String(x)) : [];
+        const labels = [];
+        const isDatBlocked = (data && data.allow_quant === false);
+        const reasonMap = {
+            cloud_cover_exceeded: '云量超阈值',
+            scene_age_exceeded: '影像时效超窗',
+            field_cloud_mask_too_high: '田块内云/阴影占比过高',
+            aoi_coverage_too_low: 'AOI 覆盖不足',
+            scl_missing: '缺少 SCL 辅助层',
+            dat_stage_disallow_quantitative: '生育阶段限制（当前阶段不支持定量）',
+        };
+
+        // 展示顺序固定：生育阶段 -> 云量 -> 时效。
+        if (isDatBlocked || reasons.includes('dat_stage_disallow_quantitative')) {
+            labels.push('生育阶段限制（当前阶段不支持定量）');
+        }
+        if (reasons.includes('cloud_cover_exceeded')) {
+            labels.push('云量超阈值');
+        }
+        if (reasons.includes('scene_age_exceeded')) {
+            labels.push('影像时效超窗');
+        }
+        for (const r of reasons) {
+            if (r === 'cloud_cover_exceeded' || r === 'scene_age_exceeded' || r === 'dat_stage_disallow_quantitative') {
+                continue;
+            }
+            labels.push(reasonMap[r] || r);
+        }
+        return labels;
+    }
+
+    function renderActionableExplain(explain) {
+        const e = (explain && typeof explain === 'object') ? explain : {};
+        const fixes = Array.isArray(e.one_click_fixes) ? e.one_click_fixes : [];
+        const factors = Array.isArray(e.factor_ranking) ? e.factor_ranking : [];
+        if (!Object.keys(e).length) {
+            actionableExplainEl.style.display = 'none';
+            actionableExplainEl.innerHTML = '';
+            return;
+        }
+        const fixText = fixes.length
+            ? fixes.slice(0, 3).map((x, i) => `${i + 1}. ${escapeHtml(String(x.label || x.action || '-'))}`).join('<br/>')
+            : '1. 当前可直接执行，无需额外修复';
+        const factorText = factors.length
+            ? factors.slice(0, 3).map(x => `${escapeHtml(String(x.label || x.code || '-'))} (影响 ${Number(x.impact || 0)})`).join('；')
+            : '无主要阻塞因子';
+        const conf = String(e.confidence || '-').toLowerCase();
+        actionableExplainEl.innerHTML = `可执行性评分：<b>${Number(e.executability_score ?? 0).toFixed(1)}</b>/100（${escapeHtml(String(e.execution_state || '-'))}）<br/>置信等级：<b>${escapeHtml(conf)}</b><br/>主要影响因子：${factorText}<br/>建议操作：<br/>${fixText}`;
+        actionableExplainEl.style.display = 'block';
+    }
+
+    function renderAlgorithmSummary(data, decision) {
+        const cropStrategy = escapeHtml(String(data.crop_strategy || '-'));
+        const indexPolicy = (data.primary_index_policy && typeof data.primary_index_policy === 'object') ? data.primary_index_policy : {};
+        const primaryIndex = escapeHtml(String(indexPolicy.primary_index || indexPolicy.policy || '-'));
+        const guardRule = escapeHtml(String(indexPolicy.ndvi_guard_min ?? indexPolicy.guard_min ?? '-'));
+        const trace = (data.quality_trace && typeof data.quality_trace === 'object') ? data.quality_trace : {};
+        const reasons = Array.isArray(trace.reasons) ? trace.reasons : [];
+        const allowByStage = decision?.decision_trace?.allow_quant_by_stage;
+        const allowText = (allowByStage === true) ? '允许定量' : ((allowByStage === false) ? '不允许定量' : '未显式返回');
+        algorithmSummaryEl.innerHTML = [
+            '<div style="font-weight:600; margin-bottom:4px;">算法决策摘要</div>',
+            `作物策略：${cropStrategy}`,
+            `主诊断指数：${primaryIndex}（guard=${guardRule}）`,
+            `当前阶段：${allowText}`,
+            `质量置信：${escapeHtml(String(trace.confidence || decision?.confidence || '-'))}`,
+            `降级触发：${escapeHtml(String(trace.degrade_trigger || decision?.degrade_trigger || '-'))}`,
+            `触发原因：${escapeHtml(reasons.join('，') || '-')}`
+        ].join('<br/>');
+        algorithmSummaryEl.style.display = 'block';
+    }
+
+    function renderCandidateScenes(candidates) {
+        const rows = Array.isArray(candidates) ? candidates.slice(0, 5) : [];
+        if (!rows.length) {
+            candidateScenesBoxEl.style.display = 'none';
+            candidateScenesBoxEl.innerHTML = '';
+            return;
+        }
+        const body = rows.map((s, idx) => {
+            const reasons = Array.isArray(s.degrade_reasons_labels) && s.degrade_reasons_labels.length
+                ? s.degrade_reasons_labels.join('，')
+                : (Array.isArray(s.reasons) ? s.reasons.join(', ') : '-');
+            const sceneId = String(s.id || '');
+            const isSelected = Boolean(sceneId && (sceneId === preferredSceneId || s.selected_by_user));
+            const chooseLabel = isSelected ? '已选择' : '使用此景';
+            const chooseDisabled = isSelected ? 'disabled' : '';
+            const mainPenalty = escapeHtml(String(s.main_penalty || '-'));
+            const executionTag = escapeHtml(String(s.execution_state_label || s.execution_state || '-'));
+            const switchHint = escapeHtml(String(s.switch_hint || '-'));
+            return `<tr>
+                <td>${idx + 1}</td>
+                <td>${escapeHtml(s.shoot_date || '-')}</td>
+                <td>${Number(s.quantitative_score || 0).toFixed(1)}</td>
+                <td>${mainPenalty}</td>
+                <td>${executionTag}</td>
+                <td>${escapeHtml(reasons)}<br/>${switchHint}<br/><button type="button" data-scene-id="${escapeHtml(sceneId)}" ${chooseDisabled} style="margin-top:4px; border:1px solid rgba(255,255,255,0.22); border-radius:6px; background:rgba(255,255,255,0.08); color:#e9f3ff; padding:3px 6px; font-size:11px; cursor:pointer;">${chooseLabel}</button></td>
+            </tr>`;
+        }).join('');
+        candidateScenesBoxEl.innerHTML = `<div style="font-weight:600; margin-bottom:4px;">候选景评分（Top ${rows.length}）</div><table><thead><tr><th>#</th><th>日期</th><th>评分</th><th>主扣分项</th><th>可执行性标签</th><th>原因 / 建议</th></tr></thead><tbody>${body}</tbody></table>`;
+        candidateScenesBoxEl.style.display = 'block';
+    }
+
+    candidateScenesBoxEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-scene-id]');
+        if (!btn) return;
+        const sceneId = String(btn.dataset.sceneId || '').trim();
+        if (!sceneId) return;
+        preferredSceneId = sceneId;
+        inlineMsg.textContent = `已切换候选景 ${sceneId}，正在重新生成...`;
+        addLog(`已切换候选景: ${sceneId}`);
+        if (activeSource === 'auto' && currentAOI && !genBtn.disabled) {
+            genBtn.click();
+        }
+    });
+
+    function renderLayersInfo(diagnosisLayer, executionLayer) {
+        const d = (diagnosisLayer && typeof diagnosisLayer === 'object') ? diagnosisLayer : {};
+        const e = (executionLayer && typeof executionLayer === 'object') ? executionLayer : {};
+        if (!Object.keys(d).length && !Object.keys(e).length) {
+            layersInfoBoxEl.style.display = 'none';
+            layersInfoBoxEl.innerHTML = '';
+            return;
+        }
+        const dSummary = d.product_rx_continuous_kg_mu?.summary || {};
+        const eSummary = e.summary || {};
+        layersInfoBoxEl.innerHTML = [
+            '<div style="font-weight:600; margin-bottom:4px;">诊断层 / 执行层摘要</div>',
+            `诊断层(连续): min=${dSummary.min ?? '-'} max=${dSummary.max ?? '-'} mean=${dSummary.mean ?? '-'} kg/亩`,
+            `执行层(active=${escapeHtml(String(e.active || '-'))}): 低/中/高=${eSummary.zone_low_pixels ?? '-'} / ${eSummary.zone_normal_pixels ?? '-'} / ${eSummary.zone_high_pixels ?? '-'}`
+        ].join('<br/>');
+        layersInfoBoxEl.style.display = 'block';
+    }
+
+    fertilizerTypeEl.addEventListener('change', refreshFertilizerNitrogenView);
+    customNitrogenPercentEl.addEventListener('input', refreshFertilizerNitrogenView);
+    baselineModeEl.addEventListener('change', updateFertilizerControlView);
+    customDoseRangeToggleEl.addEventListener('change', updateFertilizerControlView);
+    document.getElementById('fertilizer_rate_unit').addEventListener('change', handleFertilizerUnitChange);
+    document.getElementById('fertilizer_control_method').addEventListener('change', updateFertilizerControlView);
+    for (const id of ['R_product', 'min_rate_kg_per_mu', 'max_rate_kg_per_mu', 'lower_adjustment_percent', 'upper_adjustment_percent']) document.getElementById(id).addEventListener('input', updateFertilizerControlView);
+    refreshFertilizerNitrogenView();
+    refreshBaselineModeView();
+    updateFertilizerControlView();
+
+    map.on(L.Draw.Event.CREATED, function (e) {
+        drawnItems.clearLayers();
+        drawnItems.addLayer(e.layer);
+        currentAOI = e.layer.toGeoJSON();
+        preferredSceneId = '';
+        addLog(`前端 AOI bbox: ${formatBbox(computeGeoJsonBbox(currentAOI))}`);
+        setAOIReady(true);
+    });
+
+    map.on(L.Draw.Event.EDITED, function () {
+        const layers = drawnItems.getLayers();
+        if (!layers.length) {
+            currentAOI = null;
+            setAOIReady(false);
+            return;
+        }
+        currentAOI = layers[0].toGeoJSON();
+        preferredSceneId = '';
+        addLog(`前端 AOI bbox: ${formatBbox(computeGeoJsonBbox(currentAOI))}`);
+        setAOIReady(true);
+    });
+
+    map.on(L.Draw.Event.DELETED, function () {
+        currentAOI = null;
+        preferredSceneId = '';
+        setAOIReady(false);
+    });
+
+    function clearLocalPreviewLayer() {
+        if (localPreviewLayer) {
+            map.removeLayer(localPreviewLayer);
+            localPreviewLayer = null;
+        }
+        if (localPreviewTileLayer) {
+            map.removeLayer(localPreviewTileLayer);
+            localPreviewTileLayer = null;
+        }
+    }
+
+    async function uploadLocalPreviewToServer(fileObj) {
+        const fd = new FormData();
+        fd.append('image', fileObj);
+        const resp = await fetchWithTimeout('/api/upload-preview-sr', {
+            method: 'POST',
+            body: fd,
+        }, REQUEST_TIMEOUT_MS.local);
+        const payload = await resp.json();
+        const data = (payload && typeof payload === 'object' && payload.data) ? payload.data : payload;
+        if (!resp.ok) {
+            throw new Error(payload.message || payload.detail || '预览上传失败');
+        }
+        return data || {};
+    }
+
+    async function runOptionalLocalBoundaryExtraction() {
+        if (!localExtractBoundaryFirstEl || !localExtractBoundaryFirstEl.checked || !localPreviewFileId || !currentAOI) {
+            return;
+        }
+        localBoundaryMsgEl.style.display = 'block';
+        localBoundaryMsgEl.style.color = 'var(--text-sub)';
+        localBoundaryMsgEl.textContent = '正在执行 AOI 边界提取（可选步骤）...';
+
+        const resp = await fetchWithTimeout('/api/extract-boundary-sr-aoi', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                file_id: localPreviewFileId,
+                aoi_geojson: currentAOI,
+                export_format: 'geojson'
+            })
+        }, REQUEST_TIMEOUT_MS.local);
+
+        const payload = await resp.json();
+        const data = (payload && typeof payload === 'object' && payload.data) ? payload.data : payload;
+        if (!resp.ok) {
+            throw new Error(payload.message || payload.detail || 'AOI 边界提取失败');
+        }
+        localBoundaryMsgEl.style.color = 'var(--good)';
+        localBoundaryMsgEl.textContent = `AOI 边界提取完成（地块 ${Number(data.field_count || 0)} 个）`;
+        addLog('可选 AOI 边界提取完成');
+    }
+
+    localFile.addEventListener('change', async () => {
+        if (!localFile.files.length) {
+            localFileMsg.textContent = '尚未选择文件。';
+            localPreviewFileId = '';
+            clearLocalPreviewLayer();
+            return;
+        }
+        const f = localFile.files[0];
+        localFileMsg.textContent = `已选择: ${f.name}，正在上传预览...`;
+        localPreviewFileId = '';
+        localBoundaryMsgEl.style.display = 'none';
+        localBoundaryMsgEl.textContent = '';
+        clearLocalPreviewLayer();
+        try {
+            const data = await uploadLocalPreviewToServer(f);
+            localPreviewFileId = String(data.file_id || '').trim();
+            const bounds = Array.isArray(data.bounds) ? data.bounds : null;
+
+            if (String(data.preview_mode || '').toLowerCase() === 'tiles' && data.tile_url_template) {
+                localPreviewTileLayer = L.tileLayer(String(data.tile_url_template), {
+                    minZoom: Number(data.tile_min_zoom || 0),
+                    maxZoom: Number(data.tile_max_zoom || 22),
+                    opacity: 0.72,
+                });
+                localPreviewTileLayer.addTo(map);
+                keepEsriLabelsOnTop();
+            } else if (data.preview_url && bounds && bounds.length === 2) {
+                const southWest = [Number(bounds[0][0]), Number(bounds[0][1])];
+                const northEast = [Number(bounds[1][0]), Number(bounds[1][1])];
+                localPreviewLayer = L.imageOverlay(String(data.preview_url), [southWest, northEast], { opacity: 0.72 });
+                localPreviewLayer.addTo(map);
+                keepEsriLabelsOnTop();
+            }
+
+            if (bounds && bounds.length === 2) {
+                map.fitBounds([
+                    [Number(bounds[0][0]), Number(bounds[0][1])],
+                    [Number(bounds[1][0]), Number(bounds[1][1])],
+                ]);
+            }
+
+            localFileMsg.textContent = `预览完成: ${f.name}${localPreviewFileId ? `（file_id=${localPreviewFileId.slice(0, 8)}...）` : ''}`;
+            addLog(`本地影像预览上传完成: ${f.name}`);
+        } catch (err) {
+            localFileMsg.textContent = `预览失败: ${err.message || err}`;
+        }
+    });
+
+    async function renderRxRaster(downloadUrl, legendConfig, mode) {
+        if (!downloadUrl) return;
+        const safeLegend = normalizeLegendConfig(legendConfig || DEFAULT_LEGEND_CONFIG);
+        const safeMode = String(mode || 'quantitative').toLowerCase();
+        const sizeCapBytes = Math.max(1, Math.round(FRONTEND_RASTER_PARSE_MAX_MB * 1024 * 1024));
+
+        const contentLength = await probeContentLength(downloadUrl);
+        if (Number.isFinite(contentLength) && contentLength > sizeCapBytes) {
+            throw new Error(`处方图体积 ${(contentLength / (1024 * 1024)).toFixed(1)} MB，超过前端安全阈值 ${FRONTEND_RASTER_PARSE_MAX_MB} MB。为避免手机内存溢出，已跳过浏览器栅格解析，请直接下载或缩小 AOI 重试。`);
+        }
+
+        const resp = await fetchWithTimeout(downloadUrl, {}, REQUEST_TIMEOUT_MS.raster);
+        if (!resp.ok) throw new Error('处方图下载失败');
+        const arr = await resp.arrayBuffer();
+        if (arr.byteLength > sizeCapBytes) {
+            throw new Error(`处方图体积 ${(arr.byteLength / (1024 * 1024)).toFixed(1)} MB，超过前端安全阈值 ${FRONTEND_RASTER_PARSE_MAX_MB} MB。为避免手机内存溢出，已跳过浏览器栅格解析，请直接下载或缩小 AOI 重试。`);
+        }
+        const georaster = await parseGeoraster(arr);
+
+        if (rxLayer) map.removeLayer(rxLayer);
+        rxLayer = new GeoRasterLayer({
+            georaster,
+            opacity: 0.72,
+            resolution: 256,
+            // 地图渲染固定最近邻，确保像元颜色与图例分档严格一致。
+            resampleMethod: 'nearest',
+            pixelValuesToColorFn: function (vals) {
+                const v = vals && vals[0];
+                const info = classifyDoseByLegend(Number(v), safeLegend, safeMode);
+                if (!info) return null;
+                return info.color;
+            }
+        });
+        rxLayer.addTo(map);
+        keepEsriLabelsOnTop();
+        map.fitBounds(rxLayer.getBounds());
+        rxRaster = georaster;
+    }
+
+    function getRasterValueAtLatLng(georaster, lat, lng) {
+        if (!georaster || !georaster.values || !georaster.values[0]) return null;
+        const { xmin, xmax, ymin, ymax, width, height } = georaster;
+        if ([xmin, xmax, ymin, ymax, width, height].some(v => typeof v !== 'number')) return null;
+        if (lng < xmin || lng > xmax || lat < ymin || lat > ymax) return null;
+
+        const col = Math.floor((lng - xmin) / (xmax - xmin) * width);
+        const row = Math.floor((ymax - lat) / (ymax - ymin) * height);
+        if (row < 0 || row >= height || col < 0 || col >= width) return null;
+
+        const val = georaster.values[0][row] && georaster.values[0][row][col];
+        if (val == null || Number.isNaN(val) || val <= 0) return null;
+        return Number(val);
+    }
+
+    map.on('mousemove', (e) => {
+        if (!rxRaster) {
+            probeTooltip.style.display = 'none';
+            return;
+        }
+        const v = getRasterValueAtLatLng(rxRaster, e.latlng.lat, e.latlng.lng);
+        if (!v) {
+            probeTooltip.style.display = 'none';
+            return;
+        }
+        const info = classifyDoseByLegend(v, currentLegendConfig, currentRxMode);
+        if (!info) {
+            probeTooltip.style.display = 'none';
+            return;
+        }
+        probeTooltip.innerHTML = `📍 当前地块 | 长势: ${info.growth}<br/>建议追肥: ${info.doseText}`;
+        probeTooltip.style.left = `${e.originalEvent.clientX + 14}px`;
+        probeTooltip.style.top = `${e.originalEvent.clientY + 14}px`;
+        probeTooltip.style.display = 'block';
+    });
+
+    map.on('mouseout', () => {
+        probeTooltip.style.display = 'none';
+    });
+
+    async function generateAuto() {
+        const fertilizerParams = collectFertilizerParams();
+        lastFertilizerControlSnapshot = captureFertilizerResultControlSnapshot(fertilizerParams);
+        const pushParams = collectPushParams();
+        if (!updateDateRangeSummary()) {
+            throw new Error(dateRangeSummaryEl.textContent || '请检查日期范围');
+        }
+        const frontendBbox = computeGeoJsonBbox(currentAOI);
+        addLog(`提交 AOI bbox: ${formatBbox(frontendBbox)}`);
+
+        const payload = {
+            aoi_geojson: currentAOI,
+            date_start: dateStartEl.value,
+            date_end: dateEndEl.value,
+            max_cloud_cover: Number(cloudCover.value),
+            target_fertilization_date: String(targetFertilizationDateEl.value || dateEndEl.value || ''),
+            max_scene_age_days: Number(maxSceneAgeDaysEl.value || 10),
+            qualitative_cloud_threshold: Number(cloudCover.value),
+            preferred_scene_id: preferredSceneId || null,
+            DAT: Number(document.getElementById('DAT').value || 30),
+            crop_type: getCurrentCropType(),
+            push_mode: pushParams.push_mode,
+            drone_sn: pushParams.drone_sn,
+            Ns: fertilizerParams.Ns,
+            baseline_mode: fertilizerParams.baseline_mode,
+            R_product: fertilizerParams.R_product,
+            fertilizer_type: fertilizerParams.fertilizer_type,
+            nitrogen_percent: fertilizerParams.nitrogen_percent,
+            dose_control_mode: fertilizerParams.dose_control_mode,
+            min_rate_kg_per_mu: fertilizerParams.min_rate_kg_per_mu,
+            max_rate_kg_per_mu: fertilizerParams.max_rate_kg_per_mu
+        };
+        const resp = await fetchWithTimeout('/api/gen-rx-from-auto', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        }, REQUEST_TIMEOUT_MS.auto);
+        const payloadRaw = await resp.json();
+        if (!resp.ok) throw new Error(extractApiErrorMessage(payloadRaw, '云端任务执行失败'));
+        return unwrapApiData(payloadRaw) || {};
+    }
+
+    async function generateLocal() {
+        if (!localPreviewFileId && !localFile.files.length) throw new Error('请先上传本地影像文件');
+        const fertilizerParams = collectFertilizerParams();
+        lastFertilizerControlSnapshot = captureFertilizerResultControlSnapshot(fertilizerParams);
+        const pushParams = collectPushParams();
+
+        // 可选步骤：先提边界，失败不阻断后续处方生成。
+        try {
+            await runOptionalLocalBoundaryExtraction();
+        } catch (e) {
+            addLog(`可选 AOI 边界提取失败，继续生成处方: ${e.message || e}`);
+            localBoundaryMsgEl.style.display = 'block';
+            localBoundaryMsgEl.style.color = 'var(--warn)';
+            localBoundaryMsgEl.textContent = `AOI 边界提取失败（已跳过）: ${e.message || e}`;
+        }
+
+        const fd = new FormData();
+        if (localPreviewFileId) {
+            fd.append('file_id', localPreviewFileId);
+        } else {
+            fd.append('file', localFile.files[0]);
+        }
+        fd.append('clip_aoi_geojson', JSON.stringify(currentAOI));
+        fd.append('DAT', String(Number(document.getElementById('DAT').value || 30)));
+        fd.append('crop_type', getCurrentCropType());
+        fd.append('push_mode', pushParams.push_mode);
+        fd.append('drone_sn', pushParams.drone_sn);
+        fd.append('Ns', String(fertilizerParams.Ns));
+        fd.append('baseline_mode', fertilizerParams.baseline_mode);
+        if (fertilizerParams.R_product != null) {
+            fd.append('R_product', String(fertilizerParams.R_product));
+        }
+        fd.append('fertilizer_type', fertilizerParams.fertilizer_type);
+        if (fertilizerParams.nitrogen_percent != null) {
+            fd.append('nitrogen_percent', String(fertilizerParams.nitrogen_percent));
+        }
+        fd.append('dose_control_mode', fertilizerParams.dose_control_mode);
+        if (fertilizerParams.dose_control_mode === 'USER_RANGE') {
+            fd.append('min_rate_kg_per_mu', String(fertilizerParams.min_rate_kg_per_mu));
+            fd.append('max_rate_kg_per_mu', String(fertilizerParams.max_rate_kg_per_mu));
+        }
+
+        const resp = await fetchWithTimeout('/api/gen-rx-from-upload', {
+            method: 'POST',
+            body: fd
+        }, REQUEST_TIMEOUT_MS.local);
+        const payloadRaw = await resp.json();
+        if (!resp.ok) throw new Error(extractApiErrorMessage(payloadRaw, '本地任务执行失败'));
+        return unwrapApiData(payloadRaw) || {};
+    }
+
+    function applyResult(data, options = {}) {
+        prescriptionResult = data || {};
+        activeTaskId = String(data.task_id || '');
+        const stats = data.statistics || {};
+        const resolvedMode = String(data?.mode_decision?.final_mode || data.mode || 'quantitative').toLowerCase();
+        const isQualitative = resolvedMode === 'qualitative' || data.allow_quant === false;
+        const decision = (data.mode_decision && typeof data.mode_decision === 'object')
+            ? data.mode_decision
+            : ((data.decision && typeof data.decision === 'object') ? data.decision : null);
+        candidateScenes = Array.isArray(data.candidate_scenes) ? data.candidate_scenes : [];
+        const actionableExplain = (data.actionable_explain && typeof data.actionable_explain === 'object') ? data.actionable_explain : {};
+        qualityResult = data.quality_trace || null;
+        const qualitativeHint = buildDecisionReasonMessage(data, decision) || '当前影像云量较高/不在追肥窗口期，系统已自动切换为长势定性分析，不提供绝对施肥量。';
+        const nStats = data.nitrogen_statistics || {};
+        const rec = data.recommendation_summary || {};
+        const units = data.recommendation_units || {};
+        const nRec = Number.isFinite(Number(rec.recommended_n_kg_ha))
+            ? Number(rec.recommended_n_kg_ha)
+            : Number(nStats.avg_n_kg_ha);
+        const productRec = Number.isFinite(Number(rec.recommended_product_kg_mu))
+            ? Number(rec.recommended_product_kg_mu)
+            : Number(stats.avg_fertilizer_per_mu);
+        const nUnit = String(units.recommended_n_kg_ha || 'kg N/ha');
+        const pUnit = String(units.recommended_product_kg_mu || 'kg/mu').replace('kg/mu', 'kg/亩');
+
+        mArea.textContent = `${stats.total_area_mu ?? '-'} 亩`;
+        if (Number.isFinite(nRec)) {
+            mFert.textContent = `${nRec.toFixed(2)} kg N/ha${isQualitative ? ' (仅参考)' : ''}`;
+            mFert.classList.remove('metric-note');
+        } else if (isQualitative) {
+            mFert.textContent = qualitativeHint;
+            mFert.classList.add('metric-note');
+        } else {
+            mFert.textContent = '-';
+            mFert.classList.remove('metric-note');
+        }
+        if (Number.isFinite(productRec)) {
+            mAvg.textContent = `${productRec.toFixed(2)} kg/亩${isQualitative ? ' (仅参考)' : ''}`;
+            mAvg.classList.remove('metric-note');
+        } else if (isQualitative) {
+            mAvg.textContent = qualitativeHint;
+            mAvg.classList.add('metric-note');
+        } else {
+            mAvg.textContent = '-';
+            mAvg.classList.remove('metric-note');
+        }
+        setQuickSummary({
+            executionState: _executionStateLabel(decision?.execution_state, isQualitative),
+            nText: Number.isFinite(nRec) ? `${nRec.toFixed(2)} ${nUnit}${isQualitative ? ' (参考)' : ''}` : '--',
+            pText: Number.isFinite(productRec) ? `${productRec.toFixed(2)} ${pUnit}${isQualitative ? ' (参考)' : ''}` : '--',
+        });
+
+        const nPct = data.nitrogen_percent;
+        const nPctText = Number.isFinite(Number(nPct)) ? ` | 含氮量: ${Number(nPct)}%` : '';
+        const doseMode = String(stats.dose_control_mode || data.dose_control_mode || 'AUTO').toUpperCase();
+        const doseNote = doseMode === 'USER_RANGE' ? ' | 用户约束最终执行量，空间分区与排序保持' : ' | 算法自动推荐';
+        const displayUnit = document.getElementById('fertilizer_rate_unit').value;
+        const actualMinKgMu = Number(stats.actual_min_rate_kg_per_mu ?? stats.min_rate_kg_per_mu);
+        const actualMaxKgMu = Number(stats.actual_max_rate_kg_per_mu ?? stats.max_rate_kg_per_mu);
+        const displayFactor = displayUnit === 'KG_PER_HA' ? 15 : 1;
+        const equivalentUnitRange = displayUnit === 'KG_PER_HA'
+            ? `${actualMinKgMu.toFixed(2)}–${actualMaxKgMu.toFixed(2)} kg/亩`
+            : `${(actualMinKgMu * 15).toFixed(2)}–${(actualMaxKgMu * 15).toFixed(2)} kg/ha`;
+        const displayedRange = Number.isFinite(actualMinKgMu) && Number.isFinite(actualMaxKgMu)
+            ? ` | 最终范围 ${(actualMinKgMu * displayFactor).toFixed(2)}–${(actualMaxKgMu * displayFactor).toFixed(2)} ${fertilizerUnitLabel(displayUnit)}（等价 ${equivalentUnitRange}）`
+            : '';
+        sceneInfo.textContent = `${data.auto_ai_label || data.message || '处方图生成完成'}${nPctText}${doseNote}${displayedRange}`;
+
+        const resultCard = document.getElementById('fertilizerResultCard');
+        if (!isQualitative) {
+            const executionLayer = data.execution_layer || {};
+            const exactLevels = Array.isArray(stats.final_machine_execution_levels_kg_per_mu)
+                ? stats.final_machine_execution_levels_kg_per_mu
+                : (Array.isArray(executionLayer.execution_levels_kg_per_mu)
+                    ? executionLayer.execution_levels_kg_per_mu
+                    : Object.values(executionLayer.zone_rates || {}));
+            const model = FertilizerResultCard.buildModel({
+                actual: {
+                    minKgMu: stats.actual_min_rate_kg_per_mu ?? stats.min_rate_kg_per_mu,
+                    meanKgMu: stats.actual_mean_rate_kg_per_mu ?? stats.mean_rate_kg_per_mu ?? stats.avg_fertilizer_per_mu,
+                    maxKgMu: stats.actual_max_rate_kg_per_mu ?? stats.max_rate_kg_per_mu,
+                },
+                levels: exactLevels,
+                backendControl: data.dose_control || stats.dose_control || { mode: doseMode },
+                controlSnapshot: lastFertilizerControlSnapshot,
+                displayUnit,
+                internalUnitText: '纯氮农学量使用 kg N/ha；商品肥量化与机器执行层使用 kg/亩',
+                sourceLabel: '最终 WGS84 机器处方 GeoTIFF 的窗口化有效像元统计与精确执行值',
+            });
+            FertilizerResultCard.render(resultCard, model);
+        } else {
+            resultCard.innerHTML = '';
+            resultCard.style.display = 'none';
+        }
+
+        const sceneMeta = (data.scene_info && typeof data.scene_info === 'object')
+            ? data.scene_info
+            : ((data.scene_metadata && typeof data.scene_metadata === 'object') ? data.scene_metadata : {});
+        if (sceneMeta && sceneMeta.id) {
+            preferredSceneId = String(sceneMeta.id);
+            selectedScene = sceneMeta;
+        }
+        const fieldMask = (decision?.field_cloud_mask && typeof decision.field_cloud_mask === 'object')
+            ? decision.field_cloud_mask
+            : ((sceneMeta.field_cloud_mask && typeof sceneMeta.field_cloud_mask === 'object') ? sceneMeta.field_cloud_mask : null);
+        if (fieldMask && fieldMask.enabled) {
+            const fieldCloudPct = Math.round(Number(fieldMask.field_cloud_ratio || fieldMask.masked_ratio || 0) * 1000) / 10;
+            const validPct = Math.round(Number(fieldMask.valid_non_cloud_ratio || 0) * 1000) / 10;
+            const fieldPixels = Number(fieldMask.field_pixel_count || fieldMask.total_pixels || 0);
+            const cloudPixels = Number(fieldMask.cloud_shadow_pixel_count || fieldMask.masked_pixels || 0);
+            const validPixels = Number(fieldMask.valid_non_cloud_pixel_count || Math.max(0, fieldPixels - cloudPixels));
+            const outsidePixels = Number(fieldMask.outside_aoi_pixel_count || 0);
+            const boundingPixels = Number(fieldMask.bounding_raster_pixel_count || 0);
+            fieldMaskInfo.textContent = `AOI内部云影比例${fieldCloudPct}%，仅${validPct}%像元可用（云影 ${cloudPixels}/${fieldPixels}，有效 ${validPixels}，AOI外 NoData ${outsidePixels}，矩形总像元 ${boundingPixels}）。图例：SCL=3 云影，SCL=8 中概率云，SCL=9 高概率云，SCL=10 卷云，AOI外 NoData，有效像元。`;
+            fieldMaskInfo.style.display = 'block';
+        } else {
+            fieldMaskInfo.textContent = '田块云/阴影剔除比例：不可用（当前数据源未提供 SCL）';
+            fieldMaskInfo.style.display = 'block';
+        }
+        if (decision) {
+            const reasonLabels = buildDecisionReasonLabels(data, decision);
+            const reasonText = reasonLabels.length ? reasonLabels.join('，') : '无（满足定量条件）';
+            const cloudInfo = `场景云量 ${decision.scene_cloud_cover ?? '-'}%，判定阈值 ${decision.qualitative_cloud_threshold ?? '-'}%`;
+            const ageInfo = `影像时效 ${decision.scene_age_days ?? '-'} 天，允许上限 ${decision.max_scene_age_days ?? '-'} 天`;
+            const targetDateInfo = `目标追肥日期 ${decision.target_fertilization_date ?? '-'}（可在前端调整）`;
+            const scoreForDisplay = Number(decision.quantitative_score_adjusted ?? decision.quantitative_score ?? 0);
+            const stateInfo = `可执行状态 ${decision.execution_state || '-'}，评分 ${scoreForDisplay.toFixed(1)}/100，置信 ${decision.confidence || '-'}`;
+            const fieldCloudInfo = fieldMask && fieldMask.enabled
+                ? `AOI内部云影比例${Math.round(Number(fieldMask.field_cloud_ratio || fieldMask.masked_ratio || 0) * 1000) / 10}%，仅${Math.round(Number(fieldMask.valid_non_cloud_ratio || 0) * 1000) / 10}%像元可用`
+                : '田块内云/阴影掩膜：无可用 SCL 或无需剔除';
+            decisionInfo.innerHTML = `判定模式：<b>${escapeHtml(String(decision.mode || '-'))}</b><br/>判定原因：${escapeHtml(reasonText)}<br/>${escapeHtml(stateInfo)}<br/>${escapeHtml(cloudInfo)}<br/>${escapeHtml(ageInfo)}<br/>${escapeHtml(targetDateInfo)}<br/>${escapeHtml(fieldCloudInfo)}`;
+            decisionInfo.style.display = 'block';
+        } else {
+            decisionInfo.style.display = 'none';
+            decisionInfo.innerHTML = '';
+        }
+        renderActionableExplain(actionableExplain);
+        renderAlgorithmSummary(data, decision);
+        renderCandidateScenes(candidateScenes);
+        renderLayersInfo(data.diagnosis_layer, data.execution_layer);
+        const fertType = String(data.fertilizer_type || document.getElementById('fertilizerType').value || '-');
+        const finalNPct = Number.isFinite(Number(nPct)) ? `${Number(nPct)}%` : '未提供';
+        const resolvedRenderUrl = String(((data.download_assets || {}).render || {}).url || data.render_download_url || '');
+        const renderSource = String(options.renderMode || '').toLowerCase() === 'tiles'
+            ? '后端瓦片'
+            : (resolvedRenderUrl
+                ? (resolvedRenderUrl.includes('preview') ? '预览图' : '执行图')
+                : '自动回退');
+        const cropLabel = getCurrentCropType() === 'wheat' ? '小麦' : '水稻';
+        downloadContext.textContent = `当前处方作物 ${cropLabel} | 肥料类型 ${fertType}（含氮 ${finalNPct}）| 渲染源：${renderSource}`;
+        const qrBase64 = String(data.qr_code_base64 || '').trim();
+        const qrDownloadUrl = String(data.download_task_url || data.download_url || '').trim();
+        if (qrBase64 && qrDownloadUrl) {
+            qrImg.src = qrBase64;
+            qrLink.href = qrDownloadUrl;
+            qrPanel.style.display = 'block';
+        } else {
+            qrImg.src = '';
+            qrLink.href = '#';
+            qrPanel.style.display = 'none';
+        }
+        setRenderSourceBadge(renderSource);
+        renderLegend(data.legend_config || DEFAULT_LEGEND_CONFIG, resolvedMode);
+
+        const assets = (data.download_assets && typeof data.download_assets === 'object') ? data.download_assets : {};
+        const assetExecution = String((assets.execution || {}).url || data.prescription_download_url || '');
+        const assetPreview = String((assets.preview || {}).url || data.preview_download_url || assetExecution);
+        const assetRender = String((assets.render || {}).url || data.render_download_url || assetPreview || assetExecution);
+        const assetPackage = String((assets.package || {}).url || data.prescription_zip_url || '');
+        previewUrl = assetPreview || assetRender || '';
+        downloadUrl = assetPackage || assetExecution || '';
+        const sourceAsset = (assets.source_imagery && typeof assets.source_imagery === 'object') ? assets.source_imagery : {};
+        const sourceUrl = String(sourceAsset.url || data.source_imagery_url || '');
+        const sourceZipUrl = String(sourceAsset.zip_url || data.source_imagery_zip_url || '');
+        const rawSourceBands = Array.isArray(data.source_imagery_bands)
+            ? data.source_imagery_bands
+            : (Array.isArray(sourceAsset.bands) ? sourceAsset.bands : []);
+        const sourceBands = rawSourceBands.map(x => String(x || '').trim()).filter(Boolean);
+        const sourceMode = String(data.source_imagery_mode || sourceAsset.mode || '').trim();
+        const sourceVisible = Boolean(sourceUrl || sourceZipUrl || sourceBands.length);
+        if (sourceVisible) {
+            const isFullSix = sourceMode === 'enhanced_6band' || ['blue', 'green', 'red', 'rededge', 'nir', 'scl'].every(b => sourceBands.includes(b));
+            sourceImageryPanel.style.display = 'block';
+            sourceImageryModeBadge.textContent = isFullSix
+                ? '完整 6 波段'
+                : (sourceBands.length ? `${sourceBands.length} 波段` : '源影像');
+            sourceImagerySummary.textContent = sourceBands.length
+                ? `波段顺序：${sourceBands.join(' / ')}`
+                : '波段顺序：请用 GIS 软件查看 TIFF band description';
+            sourceImageryBands.innerHTML = sourceBands.map(b => `<span class="band-pill">${escapeHtml(b)}</span>`).join('');
+            if (sourceUrl) {
+                downloadSourceBtn.href = sourceUrl;
+                downloadSourceBtn.style.display = 'block';
+            } else {
+                downloadSourceBtn.href = '#';
+                downloadSourceBtn.style.display = 'none';
+            }
+            if (sourceZipUrl) {
+                downloadSourceZipBtn.href = sourceZipUrl;
+                downloadSourceZipBtn.style.display = 'block';
+            } else {
+                downloadSourceZipBtn.href = '#';
+                downloadSourceZipBtn.style.display = 'none';
+            }
+        } else {
+            sourceImageryPanel.style.display = 'none';
+            sourceImageryBands.innerHTML = '';
+            downloadSourceBtn.href = '#';
+            downloadSourceBtn.style.display = 'none';
+            downloadSourceZipBtn.href = '#';
+            downloadSourceZipBtn.style.display = 'none';
+        }
+        if (sourceBands.length) {
+            downloadContext.textContent = `${downloadContext.textContent} | 源影像：${sourceBands.length} 波段`;
+        }
+        const backendAoi = (data.aoi_spatial && data.aoi_spatial.bounds) ? data.aoi_spatial.bounds : null;
+        const sourceSpatial = (data.source_imagery_spatial && data.source_imagery_spatial.tif) ? data.source_imagery_spatial.tif : null;
+        const sourceCenter = sourceSpatial && sourceSpatial.center_wgs84 ? sourceSpatial.center_wgs84 : null;
+        const sceneId = String(data.selected_scene_id || sceneMeta.id || '-');
+        addLog(`后端 AOI bbox: ${formatBbox(backendAoi)}`);
+        addLog(`当前任务 scene_id: ${sceneId}`);
+        if (sourceSpatial) {
+            addLog(`源影像 GeoTIFF: CRS=${sourceSpatial.crs || '-'} EPSG=${sourceSpatial.epsg || '-'} center=${sourceCenter ? `${Number(sourceCenter.lon).toFixed(6)},${Number(sourceCenter.lat).toFixed(6)}` : '-'}`);
+        }
+
+        if (isQualitative) {
+            const tifUrl = assetRender || assetExecution;
+            if (tifUrl) {
+                downloadTifBtn.href = tifUrl;
+                downloadTifBtn.innerHTML = '仅下载长势参考图 (TIF)';
+                downloadTifBtn.style.display = 'block';
+                prescriptionDownloadBadge.textContent = '定性 TIF';
+            } else {
+                downloadTifBtn.href = '#';
+                downloadTifBtn.style.display = 'none';
+                prescriptionDownloadBadge.textContent = '未生成';
+            }
+            downloadPkgBtn.href = '#';
+            downloadPkgBtn.style.display = 'none';
+            downloadContext.textContent = `${downloadContext.textContent} | 处方输出：长势参考 TIF`;
+        } else if (assetPackage) {
+            downloadTifBtn.href = assetPackage;
+            downloadTifBtn.innerHTML = '下载农机处方包 (ZIP)';
+            downloadTifBtn.style.display = 'block';
+            prescriptionDownloadBadge.textContent = '农机 ZIP';
+            downloadContext.textContent = `${downloadContext.textContent} | 处方输出：农机 ZIP`;
+        } else if (assetExecution) {
+            downloadTifBtn.href = assetExecution;
+            downloadTifBtn.innerHTML = '下载农机处方图 (TIF)';
+            downloadTifBtn.style.display = 'block';
+            prescriptionDownloadBadge.textContent = '执行 TIF';
+            downloadContext.textContent = `${downloadContext.textContent} | 处方输出：执行 TIF`;
+        } else {
+            downloadTifBtn.href = '#';
+            downloadTifBtn.style.display = 'none';
+            prescriptionDownloadBadge.textContent = '未生成';
+        }
+
+        if (!isQualitative) {
+            const pkgUrl = data.package_download_url || data.shp_download_url || data.project_all_download_url || '';
+            if (pkgUrl) {
+                downloadPkgBtn.href = pkgUrl;
+                downloadPkgBtn.style.display = 'block';
+            } else {
+                downloadPkgBtn.href = '#';
+                downloadPkgBtn.style.display = 'none';
+            }
+        }
+
+        resultDrawer.classList.add('visible');
+    }
+
+    genBtn.addEventListener('click', async () => {
+        if (!currentAOI) {
+            setAOIReady(false);
+            return;
+        }
+
+        showProgress('初始化任务...');
+        clearGeneratedResultState({ clearPreferredScene: false });
+        setQuickSummary({ executionState: '计算中', nText: '--', pText: '--' });
+        addLog('任务已创建，正在校验输入参数');
+        runFakeProgress();
+
+        try {
+            setProgress(16, '锁定 AOI 并开始计算');
+            addLog('AOI 已锁定，准备请求后端服务');
+
+            const data = activeSource === 'auto' ? await generateAuto() : await generateLocal();
+
+            setProgress(88, '后端计算完成，加载地图渲染');
+            addLog('收到处方结果，正在渲染栅格图层');
+
+            await renderCompletedPrescription(data);
+
+            addLog('任务完成，可下载处方图');
+            hideProgress();
+        } catch (err) {
+            if (fakeProgressTimer) {
+                clearInterval(fakeProgressTimer);
+                fakeProgressTimer = null;
+            }
+            setProgress(100, '任务失败');
+            addLog(`错误: ${err.message || err}`);
+            inlineMsg.textContent = `执行失败：${err.message || err}`;
+            clearGeneratedResultState({ clearPreferredScene: true });
+            setQuickSummary({ executionState: '失败', nText: '--', pText: '--' });
+            progressCapsule.classList.add('expanded');
+        }
+    });
+
+    async function renderCompletedPrescription(data) {
+        const resolvedMode = String(data?.mode_decision?.final_mode || data.mode || 'quantitative').toLowerCase();
+        const assets = (data.download_assets && typeof data.download_assets === 'object') ? data.download_assets : {};
+        const rasterRenderUrl = String((assets.render || {}).url || data.render_download_url || data.preview_download_url || data.prescription_download_url || '');
+        let renderMode = 'raster';
+        try {
+            await renderRxRaster(rasterRenderUrl, data.legend_config, resolvedMode);
+        } catch (renderErr) {
+            addLog(`地图渲染已跳过: ${renderErr.message || renderErr}`);
+            try {
+                await renderRxTiles(data, rasterRenderUrl);
+                renderMode = 'tiles';
+                addLog('已自动切换为后端瓦片渲染');
+                inlineMsg.textContent = '结果已生成，已自动切换为后端瓦片渲染。';
+            } catch (tileErr) {
+                addLog(`瓦片渲染也失败: ${tileErr.message || tileErr}`);
+                inlineMsg.textContent = `结果已生成，但地图渲染失败：${tileErr.message || tileErr}`;
+            }
+        }
+        applyResult(data, { renderMode });
+    }
+
+    async function resumeTaskFromQuery() {
+        const taskId = new URLSearchParams(window.location.search).get('task_id');
+        if (!taskId || !/^[A-Za-z0-9_-]{6,128}$/.test(taskId)) return;
+        activeTaskId = taskId;
+        showProgress('正在加载已提交任务结果...');
+        for (let attempt = 0; attempt < 600; attempt += 1) {
+            const response = await fetch(`/api/progress/${encodeURIComponent(taskId)}`);
+            const payload = await response.json();
+            const state = payload?.data || {};
+            if (state.status === 'finished' && state.result) {
+                await renderCompletedPrescription(state.result);
+                hideProgress();
+                return;
+            }
+            if (state.status === 'error') throw new Error(state.error || state.message || '任务执行失败');
+            await new Promise(resolve => setTimeout(resolve, 300));
+        }
+        throw new Error('加载任务结果超时');
+    }
+
+    progressMain.addEventListener('click', () => {
+        progressCapsule.classList.toggle('expanded');
+    });
+
+    replanBtn.addEventListener('click', () => {
+        probeTooltip.style.display = 'none';
+        clearGeneratedResultState({ clearPreferredScene: true });
+        localBoundaryMsgEl.style.display = 'none';
+        localBoundaryMsgEl.textContent = '';
+        setQuickSummary({ executionState: '未执行', nText: '--', pText: '--' });
+        setRenderSourceBadge('未加载');
+        addLog('已重置结果图层，可重新规划');
+    });
+
+    setAOIReady(false);
+    initializeDateDefaults();
+    cropTypeEl.addEventListener('change', refreshGrowthLabel);
+    pushModeEl.addEventListener('change', refreshPushModeView);
+    refreshGrowthLabel();
+    refreshPushModeView();
+    refreshFertilizerNitrogenView();
+    setRenderSourceBadge('未加载');
+    resumeTaskFromQuery().catch(err => {
+        addLog(`加载任务失败: ${err.message || err}`);
+        inlineMsg.textContent = `加载任务失败：${err.message || err}`;
+    });
+
+</script>
+</body>
+</html>
+

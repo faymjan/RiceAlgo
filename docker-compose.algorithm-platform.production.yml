@@ -1,0 +1,375 @@
+name: rice-algorithm-platform
+
+x-image-build: &image-build
+  args:
+    BASE_IMAGE: ${ALGORITHM_PLATFORM_PYTHON_IMAGE:?set ALGORITHM_PLATFORM_PYTHON_IMAGE to an immutable image digest}
+    GIT_COMMIT: ${GIT_COMMIT:?set GIT_COMMIT to the release commit}
+    PLATFORM_RELEASE: ${PLATFORM_RELEASE:?set PLATFORM_RELEASE}
+
+x-service-env: &service-env
+  SMART_ENV: production
+  API_KEY: ${INTERNAL_ALGORITHM_API_KEY:?set INTERNAL_ALGORITHM_API_KEY}
+  PYTHONUNBUFFERED: "1"
+
+x-heavy-env: &heavy-env
+  SMART_ENV: production
+  API_KEY: ${INTERNAL_ALGORITHM_API_KEY:?set INTERNAL_ALGORITHM_API_KEY}
+  REDIS_URL: redis://redis:6379/0
+  REQUIRE_REDIS_QUEUE: "1"
+  SMART_RASTER_MEMORY_MIB: "6144"
+  SMART_RASTER_BASELINE_MIB: "512"
+  SMART_RASTER_TEMP_MIB: "8192"
+  SMART_RASTER_TEMP_RESERVE_MIB: "8192"
+  SMART_RASTER_TEMP_ROOT: /srv/rice-algorithms/temp
+  SMART_HEAVY_CONCURRENCY: "1"
+  SMART_RASTER_STALE_TEMP_TTL_SECONDS: "86400"
+  RQ_JOB_TIMEOUT: "600"
+  PYTHONUNBUFFERED: "1"
+
+x-logging: &bounded-logging
+  driver: json-file
+  options:
+    max-size: 20m
+    max-file: "5"
+
+services:
+  gateway:
+    build:
+      <<: *image-build
+      context: .
+      dockerfile: algorithm_hub/Dockerfile
+    image: rice-algorithm-platform-gateway:${PLATFORM_RELEASE}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PLATFORM_GATEWAY_PORT:-33456}:33456"
+    environment:
+      SMART_ENV: production
+      PLATFORM_RELEASE: ${PLATFORM_RELEASE}
+      PLATFORM_GATEWAY_IMAGE_DIGEST: ${PLATFORM_GATEWAY_IMAGE_DIGEST:-}
+      CULTIVATION_IMAGE_DIGEST: ${CULTIVATION_IMAGE_DIGEST:-}
+      RGB_IMAGE_DIGEST: ${RGB_IMAGE_DIGEST:-}
+      M3M_IMAGE_DIGEST: ${M3M_IMAGE_DIGEST:-}
+      SATELLITE_IMAGE_DIGEST: ${SATELLITE_IMAGE_DIGEST:-}
+      PHENOLOGY_ADAPTER_IMAGE_DIGEST: ${PHENOLOGY_ADAPTER_IMAGE_DIGEST:-}
+      PLATFORM_JOB_DB_PATH: /var/lib/rice-platform/jobs.sqlite3
+      PLATFORM_ASSET_STAGING_ROOT: /srv/rice-platform/assets
+      PLATFORM_GLOBAL_HEAVY_CONCURRENCY: "1"
+      SMART_RICE_PLATFORM_API_KEY: ${SMART_RICE_PLATFORM_API_KEY:?set SMART_RICE_PLATFORM_API_KEY}
+      RICE_AGENT_PLATFORM_API_KEY: ${RICE_AGENT_PLATFORM_API_KEY:?set RICE_AGENT_PLATFORM_API_KEY}
+      INTERNAL_ALGORITHM_API_KEY: ${INTERNAL_ALGORITHM_API_KEY:?set INTERNAL_ALGORITHM_API_KEY}
+      CULTIVATION_SERVICE_URL: http://cultivation:18001
+      RGB_SERVICE_URL: http://rgb:18256
+      M3M_SERVICE_URL: http://m3m:18255
+      SATELLITE_SERVICE_URL: http://satellite:24255
+      PHENOLOGY_SERVICE_URL: http://phenology:19094
+      STAC_API_URL: ${STAC_API_URL:-https://earth-search.aws.element84.com/v1}
+      ASSET_OBJECT_ALLOWED_BUCKETS: ${ASSET_OBJECT_ALLOWED_BUCKETS:-canonical-inputs}
+      ASSET_HTTPS_ALLOWED_HOSTS: ${ASSET_HTTPS_ALLOWED_HOSTS:-}
+      ASSET_MAX_SIZE_BYTES: ${ASSET_MAX_SIZE_BYTES:-8589934592}
+      ASSET_FETCH_TIMEOUT_SECONDS: ${ASSET_FETCH_TIMEOUT_SECONDS:-120}
+      ASSET_REDIRECT_LIMIT: "2"
+      ASSET_S3_ENDPOINT_URL: http://minio:9000
+      ASSET_S3_ENDPOINT_ALLOWED_HOSTS: minio
+      ASSET_S3_ENDPOINT_ALLOW_PRIVATE: "1"
+      ARTIFACT_STORAGE_BACKEND: minio
+      ARTIFACT_STORAGE_ENDPOINT: http://minio:9000
+      ARTIFACT_STORAGE_BUCKET: rice-artifacts
+      ARTIFACT_STORAGE_ACCESS_KEY: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER}
+      ARTIFACT_STORAGE_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
+      ARTIFACT_RESULT_RETENTION_DAYS: ${ARTIFACT_RESULT_RETENTION_DAYS:-30}
+      ARTIFACT_EVIDENCE_RETENTION_DAYS: ${ARTIFACT_EVIDENCE_RETENTION_DAYS:-90}
+    volumes:
+      - platform-metadata:/var/lib/rice-platform
+      - platform-staging:/srv/rice-platform/assets
+    depends_on:
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      cultivation:
+        condition: service_healthy
+      rgb:
+        condition: service_healthy
+      m3m:
+        condition: service_healthy
+      satellite:
+        condition: service_healthy
+      phenology:
+        condition: service_healthy
+    networks: [edge, internal]
+    mem_limit: 1g
+    cpus: 1.0
+    logging: *bounded-logging
+
+  cultivation:
+    build:
+      <<: *image-build
+      context: .
+      dockerfile: cultivation_algorithm/Dockerfile.production
+    image: rice-algorithm-cultivation:${PLATFORM_RELEASE}
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+      ENABLE_AUTH: "1"
+      REDIS_URL: redis://redis:6379/0
+      ALLOW_LOCAL_TASK_STORE: "0"
+    volumes:
+      - cultivation-results:/app/cultivation_algorithm/resources/output
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks: [internal]
+    mem_limit: 2g
+    cpus: 2.0
+    logging: *bounded-logging
+
+  rgb:
+    build:
+      <<: *image-build
+      context: .
+      dockerfile: rgb_fertilizer/Dockerfile.production
+    image: rice-algorithm-rgb:${PLATFORM_RELEASE}
+    restart: unless-stopped
+    environment:
+      <<: *heavy-env
+      SMART_PORT: "18256"
+      SMART_RASTER_TEMP_ROOT: /srv/rice-algorithms/temp
+    volumes:
+      - raster-temp:/srv/rice-algorithms/temp
+      - rgb-results:/app/rgb_fertilizer/resources/output
+    networks: [internal]
+    mem_limit: 7g
+    cpus: 4.0
+    logging: *bounded-logging
+
+  m3m:
+    build:
+      <<: *image-build
+      context: .
+      dockerfile: uav_multispectral_fertilizer/Dockerfile.production
+    image: rice-algorithm-m3m:${PLATFORM_RELEASE}
+    restart: unless-stopped
+    environment:
+      <<: *heavy-env
+      SMART_PORT: "18255"
+      SMART_RICE_QUEUE: rice_tasks
+      INPUT_BASE: /srv/rice-algorithms/temp/m3m-input
+      OUTPUT_BASE: /srv/rice-algorithms/m3m-results
+      TMP_ROOT: /srv/rice-algorithms/temp/m3m-tmp
+    volumes:
+      - raster-temp:/srv/rice-algorithms/temp
+      - m3m-results:/srv/rice-algorithms/m3m-results
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks: [internal]
+    mem_limit: 7g
+    cpus: 4.0
+    logging: *bounded-logging
+
+  m3m-worker:
+    image: rice-algorithm-m3m:${PLATFORM_RELEASE}
+    restart: unless-stopped
+    command: ["rq", "worker", "rice_tasks", "--url", "redis://redis:6379/0"]
+    environment:
+      <<: *heavy-env
+      SMART_RICE_QUEUE: rice_tasks
+      INPUT_BASE: /srv/rice-algorithms/temp/m3m-input
+      OUTPUT_BASE: /srv/rice-algorithms/m3m-results
+      TMP_ROOT: /srv/rice-algorithms/temp/m3m-tmp
+    volumes:
+      - raster-temp:/srv/rice-algorithms/temp
+      - m3m-results:/srv/rice-algorithms/m3m-results
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,redis; redis.from_url(os.environ['REDIS_URL']).ping()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks: [internal]
+    mem_limit: 7g
+    cpus: 4.0
+    logging: *bounded-logging
+
+  satellite:
+    build:
+      <<: *image-build
+      context: .
+      dockerfile: satellite_fertilizer/Dockerfile.production
+    image: rice-algorithm-satellite:${PLATFORM_RELEASE}
+    restart: unless-stopped
+    environment:
+      <<: *heavy-env
+      SMART_PORT: "24255"
+      SMART_CROP_QUEUE: smart_crop
+      INPUT_BASE: /srv/rice-algorithms/temp/satellite-input
+      OUTPUT_BASE: /srv/rice-algorithms/satellite-results
+      TMP_ROOT: /srv/rice-algorithms/temp/satellite-tmp
+      STAC_API_URL: ${STAC_API_URL:-https://earth-search.aws.element84.com/v1}
+      STAC_COLLECTION_ID: ${STAC_COLLECTION_ID:-sentinel-2-l2a}
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      NO_PROXY: ${NO_PROXY:-gateway,cultivation,rgb,m3m,satellite,phenology,redis,minio,127.0.0.1,localhost}
+    volumes:
+      - raster-temp:/srv/rice-algorithms/temp
+      - satellite-results:/srv/rice-algorithms/satellite-results
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks: [internal, provider-egress]
+    mem_limit: 7g
+    cpus: 4.0
+    logging: *bounded-logging
+
+  satellite-worker:
+    image: rice-algorithm-satellite:${PLATFORM_RELEASE}
+    restart: unless-stopped
+    command: ["rq", "worker", "smart_crop", "--url", "redis://redis:6379/0"]
+    environment:
+      <<: *heavy-env
+      SMART_CROP_QUEUE: smart_crop
+      INPUT_BASE: /srv/rice-algorithms/temp/satellite-input
+      OUTPUT_BASE: /srv/rice-algorithms/satellite-results
+      TMP_ROOT: /srv/rice-algorithms/temp/satellite-tmp
+      STAC_API_URL: ${STAC_API_URL:-https://earth-search.aws.element84.com/v1}
+      STAC_COLLECTION_ID: ${STAC_COLLECTION_ID:-sentinel-2-l2a}
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      NO_PROXY: ${NO_PROXY:-gateway,cultivation,rgb,m3m,satellite,phenology,redis,minio,127.0.0.1,localhost}
+    volumes:
+      - raster-temp:/srv/rice-algorithms/temp
+      - satellite-results:/srv/rice-algorithms/satellite-results
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,redis; redis.from_url(os.environ['REDIS_URL']).ping()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks: [internal, provider-egress]
+    mem_limit: 7g
+    cpus: 4.0
+    logging: *bounded-logging
+
+  phenology:
+    build:
+      <<: *image-build
+      context: .
+      dockerfile: rice_phenology_algorithm/Dockerfile.production
+    image: rice-algorithm-phenology-adapter:${PLATFORM_RELEASE}
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+      ENABLE_AUTH: "1"
+      SMART_PORT: "19094"
+    networks: [internal]
+    mem_limit: 1g
+    cpus: 1.0
+    logging: *bounded-logging
+
+  artifact-retention:
+    image: rice-algorithm-platform-gateway:${PLATFORM_RELEASE}
+    restart: unless-stopped
+    command:
+      - /bin/sh
+      - -ec
+      - while true; do python -m algorithm_runtime.artifact_retention; sleep "$${ARTIFACT_RETENTION_INTERVAL_SECONDS}"; done
+    environment:
+      PLATFORM_JOB_DB_PATH: /var/lib/rice-platform/jobs.sqlite3
+      ARTIFACT_STORAGE_BACKEND: minio
+      ARTIFACT_STORAGE_ENDPOINT: http://minio:9000
+      ARTIFACT_STORAGE_BUCKET: rice-artifacts
+      ARTIFACT_STORAGE_ACCESS_KEY: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER}
+      ARTIFACT_STORAGE_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
+      ARTIFACT_RETENTION_INTERVAL_SECONDS: ${ARTIFACT_RETENTION_INTERVAL_SECONDS:-86400}
+    volumes:
+      - platform-metadata:/var/lib/rice-platform
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-m", "algorithm_runtime.artifact_retention", "--dry-run"]
+      interval: 5m
+      timeout: 30s
+      retries: 3
+    networks: [internal]
+    mem_limit: 256m
+    cpus: 0.25
+    logging: *bounded-logging
+
+  redis:
+    image: redis:7.4.1-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+    mem_limit: 1g
+    cpus: 0.5
+    logging: *bounded-logging
+
+  minio:
+    image: minio/minio:RELEASE.2025-02-07T23-21-09Z
+    restart: unless-stopped
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
+    volumes:
+      - artifact-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+    mem_limit: 2g
+    cpus: 1.0
+    logging: *bounded-logging
+
+  minio-init:
+    image: minio/mc:RELEASE.2025-02-08T19-14-21Z
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - >-
+        mc alias set canonical http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}";
+        mc mb --ignore-existing canonical/rice-artifacts;
+        mc mb --ignore-existing canonical/canonical-inputs;
+        mc anonymous set none canonical/rice-artifacts;
+        mc anonymous set none canonical/canonical-inputs
+    networks: [internal]
+    logging: *bounded-logging
+
+networks:
+  edge: {}
+  provider-egress: {}
+  internal:
+    internal: true
+
+volumes:
+  platform-metadata: {}
+  platform-staging: {}
+  artifact-data: {}
+  redis-data: {}
+  raster-temp: {}
+  cultivation-results: {}
+  rgb-results: {}
+  m3m-results: {}
+  satellite-results: {}

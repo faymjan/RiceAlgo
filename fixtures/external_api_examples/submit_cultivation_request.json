@@ -1,0 +1,23 @@
+{
+  "base_info": {
+    "variety": "南粳46",
+    "planting_mode": "transplanting",
+    "target_yield": 650,
+    "field_area": 5.2,
+    "planting_date": "2026-06-10",
+    "harvest_date": "2026-10-20"
+  },
+  "fertilizer": {
+    "base_n": 40,
+    "tillering_n": 30,
+    "panicle_n": 30,
+    "base_p": 5.0,
+    "base_k": 8.0
+  },
+  "weather": {
+    "provider": "visual_crossing",
+    "location": "江苏宜兴",
+    "lat": 31.36,
+    "lon": 119.82
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "detail": {
+    "code": 404,
+    "error_code": "ARTIFACT_NOT_FOUND",
+    "error_message": "Artifact 00000000-0000-0000-0000-000000000000 not found"
+  }
+}

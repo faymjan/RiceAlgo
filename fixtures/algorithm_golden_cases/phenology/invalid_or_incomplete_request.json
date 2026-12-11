@@ -1,0 +1,1 @@
+{"weather":{"dates":["2026-06-01"],"tmax":[30],"tmin":[20]},"dates":{"sowing_date":"2026-06-01"},"_expected_http":422,"_expected_status":"input_incomplete"}

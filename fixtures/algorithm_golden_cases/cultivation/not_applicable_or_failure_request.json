@@ -1,0 +1,1 @@
+{"location":"上海市","latitude":31.2304,"longitude":121.4737,"plantingMethod":"机插","plantingVariety":"南粳46","targetYield":900,"actualSowingDate":"2025-06-20","actualTransplantDate":"2025-06-01","varietyParams":{"SP":98,"GR":90,"ER":85,"GW":25},"_expected_status":"execution_failed","_reason":"移栽日期早于播种日期"}

@@ -1,0 +1,16 @@
+.git
+.runtime
+.pytest_cache
+**/__pycache__
+**/.pytest_cache
+rice-algorithms-env
+*.zip
+*.tif
+*.tiff
+*.vrt
+*.pdf
+**/resources/input
+**/resources/output
+**/resources/outputs
+**/resources/tmp
+**/tests

@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rice.vin/schemas/unified-tool-result-v1.json",
+  "title": "Rice Unified Tool Result V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tool_contract_version", "result_id", "task_id", "tool_id", "status", "summary", "metrics", "artifacts", "provenance", "warnings", "scientific_context", "created_at", "domain_result"],
+  "properties": {
+    "tool_contract_version": {"const": "1"},
+    "result_id": {"type": "string", "minLength": 1},
+    "task_id": {"type": "string", "minLength": 1},
+    "tool_id": {"enum": ["cultivation", "phenology", "rgb_fertilization", "multispectral_fertilization", "satellite_fertilization"]},
+    "status": {"const": "SUCCEEDED"},
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "short_summary", "key_metrics", "limitations"],
+      "properties": {
+        "title": {"type": "string"},
+        "short_summary": {"type": "string"},
+        "key_metrics": {"type": "object"},
+        "recommended_action": {"type": ["string", "null"]},
+        "limitations": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "metrics": {"type": "object"},
+    "artifacts": {
+      "type": "array",
+      "items": {"$ref": "UNIFIED_TOOL_ARTIFACT_SCHEMA_V1.json"}
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["tool_version", "algorithm_commit", "parameter_snapshot", "input_checksum", "source_evidence_ids", "generated_at"],
+      "properties": {
+        "tool_version": {"type": "string", "minLength": 1},
+        "algorithm_commit": {"type": "string", "minLength": 1},
+        "parameter_snapshot": {"type": "object"},
+        "input_checksum": {"type": ["string", "null"]},
+        "source_evidence_ids": {"type": "array", "items": {"type": "string"}},
+        "generated_at": {"type": "string", "format": "date-time"}
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["warning_code", "severity", "message"],
+        "properties": {
+          "warning_code": {"type": "string"},
+          "severity": {"enum": ["INFO", "WARNING", "ERROR"]},
+          "message": {"type": "string"},
+          "affected_output": {"type": ["string", "null"]},
+          "user_action": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "scientific_context": {"type": "object"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "domain_result": {"type": "object"}
+  }
+}

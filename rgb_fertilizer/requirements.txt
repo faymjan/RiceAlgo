@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+rasterio
+geopandas
+numpy
+scikit-learn
+matplotlib
+joblib
+shapely
+pyproj
+scikit-image
+opencv-python-headless
+reportlab
+httpx
+python-multipart
+psutil>=5.9,<8
+# weasyprint 暂不使用，如需 PDF 导出可根据官方文档另行启用

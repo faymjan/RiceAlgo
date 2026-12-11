@@ -1,0 +1,14 @@
+services:
+  algorithm_hub:
+    build:
+      context: ..
+      dockerfile: algorithm_hub/Dockerfile
+    ports:
+      - "33456:33456"
+    restart: unless-stopped
+    environment:
+      - HUB_PORT=33456
+      # Optional. When unset, algorithm_services persistence is disabled.
+      # - ALGORITHM_RUNTIME_DATABASE_URL=postgresql+asyncpg://user:pass@db:5432/rice_algorithm_runtime
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

@@ -1,0 +1,192 @@
+{
+  "benchmark": "bounded_raster_io_synthetic",
+  "memory_budget_mib": 128,
+  "cases": [
+    {
+      "size": [
+        512,
+        512
+      ],
+      "pixels": 262144,
+      "input_size_mib": 2.7393999099731445,
+      "baseline": {
+        "mode": "baseline",
+        "wall_time_seconds": 0.08811770007014275,
+        "start_rss_mib": 72.72265625,
+        "peak_rss_mib": 93.53515625,
+        "peak_delta_rss_mib": 20.8125,
+        "output_sha256": "0aaca7a3f4ad3b8e23563703349eacf2de443ec5b0f301dfeca5bcc25efdc1da"
+      },
+      "bounded": {
+        "mode": "bounded",
+        "wall_time_seconds": 0.07941200002096593,
+        "start_rss_mib": 72.62109375,
+        "peak_rss_mib": 93.1953125,
+        "peak_delta_rss_mib": 20.57421875,
+        "output_sha256": "0aaca7a3f4ad3b8e23563703349eacf2de443ec5b0f301dfeca5bcc25efdc1da"
+      },
+      "result_equivalence": true,
+      "wall_time_ratio": 0.9012037304395488
+    },
+    {
+      "size": [
+        1536,
+        1536
+      ],
+      "pixels": 2359296,
+      "input_size_mib": 24.628129959106445,
+      "baseline": {
+        "mode": "baseline",
+        "wall_time_seconds": 0.3746005999855697,
+        "start_rss_mib": 73.05859375,
+        "peak_rss_mib": 157.6484375,
+        "peak_delta_rss_mib": 84.58984375,
+        "output_sha256": "8e6f3c18a4f899500e80e3e4fe5e66383a8bd03d9baead213774f8f8715bbb33"
+      },
+      "bounded": {
+        "mode": "bounded",
+        "wall_time_seconds": 0.5123690001200885,
+        "start_rss_mib": 72.91015625,
+        "peak_rss_mib": 129.7109375,
+        "peak_delta_rss_mib": 56.80078125,
+        "output_sha256": "8e6f3c18a4f899500e80e3e4fe5e66383a8bd03d9baead213774f8f8715bbb33"
+      },
+      "result_equivalence": true,
+      "wall_time_ratio": 1.3677741043122351
+    },
+    {
+      "size": [
+        3072,
+        3072
+      ],
+      "pixels": 9437184,
+      "input_size_mib": 98.5376968383789,
+      "baseline": {
+        "mode": "baseline",
+        "wall_time_seconds": 1.2684482999611646,
+        "start_rss_mib": 72.72265625,
+        "peak_rss_mib": 329.23828125,
+        "peak_delta_rss_mib": 256.515625,
+        "output_sha256": "a74b10e146e6620389e3d21250ee14915b4d9224aec86f2f1ce441a76f0d7cfd"
+      },
+      "bounded": {
+        "mode": "bounded",
+        "wall_time_seconds": 1.351008899975568,
+        "start_rss_mib": 72.6015625,
+        "peak_rss_mib": 167.40625,
+        "peak_delta_rss_mib": 94.8046875,
+        "output_sha256": "a74b10e146e6620389e3d21250ee14915b4d9224aec86f2f1ce441a76f0d7cfd"
+      },
+      "result_equivalence": true,
+      "wall_time_ratio": 1.065087871548987
+    },
+    {
+      "size": [
+        4608,
+        4608
+      ],
+      "pixels": 21233664,
+      "input_size_mib": 221.72852039337158,
+      "baseline": {
+        "mode": "baseline",
+        "wall_time_seconds": 2.9186436999589205,
+        "start_rss_mib": 73.0078125,
+        "peak_rss_mib": 550.1328125,
+        "peak_delta_rss_mib": 477.125,
+        "output_sha256": "3075f14146fac5521c5ed15f7e59c59d4012dc9184f5526d43e8db1005c642ef"
+      },
+      "bounded": {
+        "mode": "bounded",
+        "wall_time_seconds": 2.7797379000112414,
+        "start_rss_mib": 73.015625,
+        "peak_rss_mib": 166.8984375,
+        "peak_delta_rss_mib": 93.8828125,
+        "output_sha256": "3075f14146fac5521c5ed15f7e59c59d4012dc9184f5526d43e8db1005c642ef"
+      },
+      "result_equivalence": true,
+      "wall_time_ratio": 0.9524074144611643
+    }
+  ],
+  "result_equivalence": true,
+  "bounded_peak_delta_spread_mib": 74.23046875,
+  "largest_two_bounded_peak_delta_difference_mib": 0.921875,
+  "input_scaling_memory_plateau_limit_mib": 19.2,
+  "input_scaling_memory_pass": true,
+  "performance_preservation_target_ratio": 1.2,
+  "largest_case_wall_time_ratio": 0.9524074144611643,
+  "performance_preservation_pass": true,
+  "scope": "raster_io_foundation_only_not_full_algorithm",
+  "phase2_e2e_equivalence": {
+    "historical_source": "81ffc7cc1f6e1d283bd439ad2d84bddd638963f3",
+    "current_source": "codex/bounded-memory-raster-runtime-20260826",
+    "input": "synthetic_georeferenced_256x256_not_user_real_data",
+    "rgb_kmeans": {
+      "numpy_global_seed": 20260826,
+      "sampling_branch_exercised": false,
+      "baseline_wall_time_seconds": 8.11696,
+      "current_wall_time_seconds": 4.637206,
+      "baseline_peak_rss_mib": 350.254,
+      "current_peak_rss_mib": 348.316,
+      "output_pixels_compared": 3640,
+      "maximum_absolute_error": 0.0,
+      "result_equivalence": true
+    },
+    "rgb_exact_quantile": {
+      "baseline_wall_time_seconds": 3.541292,
+      "current_wall_time_seconds": 3.234434,
+      "baseline_peak_rss_mib": 300.039,
+      "current_peak_rss_mib": 284.941,
+      "output_pixels_compared": 3640,
+      "maximum_absolute_error": 0.0,
+      "result_equivalence": true
+    },
+    "m3m_minibatch_gaussian": {
+      "baseline_wall_time_seconds": 2.979044,
+      "current_wall_time_seconds": 2.387533,
+      "baseline_peak_rss_mib": 257.305,
+      "current_peak_rss_mib": 271.84,
+      "output_pixels_compared": 143,
+      "maximum_absolute_error": 0.0,
+      "result_equivalence": true
+    },
+    "satellite_global_pipeline": {
+      "baseline_wall_time_seconds": 10.642747,
+      "current_wall_time_seconds": 10.791551,
+      "baseline_peak_rss_mib": 4209.816,
+      "current_peak_rss_mib": 4209.859,
+      "output_pixels_compared": 64625,
+      "maximum_absolute_error": 0.0,
+      "output_sha256": "99240190c3bee94c23822814c5c97c84d59ec5cdd41ed1372a31ad4ec9bec41b",
+      "result_equivalence": true,
+      "measurement_status": "SUPERSEDED_MEASUREMENT",
+      "superseded_reason": "Phase 2 harness and metric scope were not persisted; Phase 5 fresh isolated production-entrypoint remeasurement could not reproduce either 4209 MiB value"
+    },
+    "satellite_global_pipeline_phase5_remeasurement": {
+      "input": "phase2_256x256_fixture_recreated_from_existing_contract_formula",
+      "output_dimensions": [275, 235],
+      "output_pixels": 64625,
+      "worker_peak_rss_mib": 241.734375,
+      "process_tree_peak_rss_mib": 241.734375,
+      "process_tree_peak_uss_mib": 171.625,
+      "windows_private_commit_peak_mib": 1728.66796875,
+      "parent_runner_peak_rss_mib": 75.3828125,
+      "descendant_peak_summed_rss_mib": 0.0,
+      "sam_or_model_loaded": false,
+      "measurement_method": "fresh isolated production worker sampled with psutil at 200ms; root, descendants, parent, RSS, USS and Windows private commit reported separately",
+      "measurement_confidence": "HIGH_FOR_CURRENT_RSS__MEDIUM_FOR_PHASE2_CAUSAL_ATTRIBUTION",
+      "phase2_4209_mib_reproduced": false
+    },
+    "full_main_path_memory_scaling": "PHASE2_HISTORICAL_FAIL_NOT_WINDOWED__SUPERSEDED_BY_PHASE4_RGB_M3M_CLOSURE",
+    "full_main_path_performance_scope": "PHASE2_ONE_SMALL_CASE_ONLY__PHASE5_REAL_RGB_M3M_SINGLE_RUN_HAS_NO_STRICT_BEFORE_BASELINE",
+    "real_large_data_run": "PHASE5_PASS_RGB_M3M"
+  },
+  "phase2_resource_containment": {
+    "controlled_child_budget_mib": 64,
+    "over_budget_child_terminated": true,
+    "parent_survives": true,
+    "next_job_can_run": true,
+    "temp_cleaned": true,
+    "production_watchdog_wired": false,
+    "oom_containment_status": "PARTIAL"
+  }
+}

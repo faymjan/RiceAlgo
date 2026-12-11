@@ -1,0 +1,55 @@
+{
+  "code": 200,
+  "data": {
+    "task_id": "20260606_a3f9b2",
+    "algorithm_key": "rice_cultivation_plan",
+    "status": "succeeded",
+    "progress_percent": 100,
+    "submitted_at": "2026-06-06T08:30:00Z",
+    "completed_at": "2026-06-06T08:31:22Z",
+    "result_summary": {
+      "report_id": "20260606_a3f9b2",
+      "algorithm_key": "rice_cultivation_plan",
+      "result_type": "cultivation_plan",
+      "numeric_result_allowed": false,
+      "review_required": true,
+      "blocked_actions": [
+        "直接下达施肥指令",
+        "自动写入施肥记录",
+        "替代人工农艺决策"
+      ],
+      "limitations": [
+        "品种参数来源未经专家确认，结果仅供参考",
+        "气象数据基于历史均值，实际天气可能偏差",
+        "推荐值基于模型预测，须经农技人员复核"
+      ],
+      "summary": {
+        "variety": "南粳46",
+        "total_n_kg_per_mu": 100,
+        "growth_stages": 8,
+        "plan_valid_days": 180
+      },
+      "artifacts": [
+        {
+          "artifact_id": "3f7a2b1c-4e5d-6f7a-8b9c-0d1e2f3a4b5c",
+          "artifact_type": "report_pdf",
+          "file_name": "cultivation_plan_20260606.pdf",
+          "mime_type": "application/pdf",
+          "size_bytes": 524288,
+          "is_primary": true,
+          "public_download_path": "/api/external/algorithm-artifacts/3f7a2b1c-4e5d-6f7a-8b9c-0d1e2f3a4b5c/download"
+        },
+        {
+          "artifact_id": "4a8b3c2d-5f6e-7a8b-9c0d-1e2f3a4b5c6d",
+          "artifact_type": "result_json",
+          "file_name": "result.json",
+          "mime_type": "application/json",
+          "size_bytes": 4096,
+          "is_primary": false,
+          "public_download_path": "/api/external/algorithm-artifacts/4a8b3c2d-5f6e-7a8b-9c0d-1e2f3a4b5c6d/download"
+        }
+      ]
+    }
+  },
+  "msg": "success"
+}

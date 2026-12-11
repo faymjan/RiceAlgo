@@ -1,0 +1,1 @@
+{"method":"application/json","endpoint":"/api/start-prescription-path","body":{"input_file_path":"C:\\not-allowed\\missing.tif"},"_expected_http":403,"_expected_native_code":"FORBIDDEN","_expected_status":"invalid_file"}

@@ -1,0 +1,32 @@
+{
+  "_note": "卫星遥感施肥处方提交请求示例。必填：aoi_geojson（GeoJSON Polygon）、date_start、date_end。注意：提交后会触发真实 Sentinel-2 检索，请勿在生产环境随意调用。",
+  "_endpoint": "POST https://satellite.rice.vin/api/gen-rx-from-auto",
+  "_content_type": "application/json",
+  "aoi_geojson": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [119.82, 31.36],
+        [119.83, 31.36],
+        [119.83, 31.37],
+        [119.82, 31.37],
+        [119.82, 31.36]
+      ]
+    ]
+  },
+  "date_start": "2026-06-01",
+  "date_end": "2026-06-15",
+  "max_cloud_cover": 15,
+  "crop_type": "rice",
+  "DAT": 30,
+  "_expected_response": {
+    "code": 200,
+    "data": {
+      "task_id": "sat_20260607_h8i9j0",
+      "algorithm_key": "satellite_fertilizer_prescription",
+      "status": "pending",
+      "submitted_at": "2026-06-07T09:10:00Z"
+    },
+    "msg": "success"
+  }
+}

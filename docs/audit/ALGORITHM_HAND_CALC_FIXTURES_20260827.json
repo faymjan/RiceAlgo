@@ -1,0 +1,119 @@
+{
+  "schema_version": "1.1",
+  "audit_source_head": "e338a35cdfb0b61de7a500d2688a7d23dc05e797",
+  "p0_fix_commit": "ca67b79318c93200ba7d28b1b29345f908f01f21",
+  "production_algorithm_changed": true,
+  "tolerances": {"absolute": 0.000002, "relative": 0.000002},
+  "fixtures": [
+    {
+      "id": "RGB-NORMAL-001",
+      "algorithm": "RGB",
+      "case": "normal",
+      "input": {"red": 0.2, "green": 0.5, "blue": 0.3, "Ns_kg_N_ha": 100.0, "DAT_day": 30, "n_fraction": 0.46},
+      "steps": [
+        {"name": "r", "formula": "R/(R+G+B+1e-6)", "expected": 0.199999809, "actual": 0.199999809, "unit": "fraction", "pass": true},
+        {"name": "ExG", "formula": "2g-r-b", "expected": 0.499999493, "actual": 0.499999493, "unit": "dimensionless", "pass": true},
+        {"name": "AGB", "formula": "clip(705.61*(r-b)^2-3450.2*(r-b)+1364.8,0,15000)", "expected": 1716.875732422, "actual": 1716.875732422, "unit": "g/m²", "pass": true},
+        {"name": "W", "formula": "AGB_g_m2*0.01", "expected": 17.168756485, "actual": 17.168756485, "unit": "t/ha", "pass": true},
+        {"name": "PNC_model", "formula": "clip(0.447*ExG^2-0.0954*ExG+0.1401,0,5)", "expected": 0.204149827, "actual": 0.204149827, "unit": "unverified model output; multiplied by pnc_scale=10 before NNI", "pass": true},
+        {"name": "Nc", "formula": "3.57*(AGB*0.01)^(-0.31)", "expected": 1.478765011, "actual": 1.478765011, "unit": "%", "pass": true},
+        {"name": "NNI", "formula": "clip(PNC_model*10/Nc,0,2)", "expected": 1.380542636, "actual": 1.380542636, "unit": "dimensionless", "pass": true},
+        {"name": "Nr", "formula": "max(0,Ns+(9.82*DAT-82.39)*(1-NNI))", "expected": 19.245040894, "actual": 19.245040894, "unit": "kg N/ha", "pass": true},
+        {"name": "product_rate", "formula": "Nr/0.46/15", "expected": 2.789136171, "actual": 2.789136171, "unit": "kg product/mu", "pass": true}
+      ]
+    },
+    {
+      "id": "RGB-BOUNDARY-001",
+      "algorithm": "RGB",
+      "case": "constant_or_unusable_NNI",
+      "input": {"width": 2, "NNI_usable": false, "skip_classification": true, "Ns_kg_N_ha": 100.0, "DAT_day": 30, "n_fraction": 0.46},
+      "steps": [
+        {"name": "NNI_fallback", "expected_scientific": [1.0, 1.0], "before_fix_actual": [0.98, 1.02], "actual": [1.0, 1.0], "unit": "dimensionless", "pass": true},
+        {"name": "product_rate", "expected_scientific": [14.492753623, 14.492753623], "before_fix_actual": [15.107855072, 13.877652174], "actual": [14.492753623, 14.492753623], "unit": "kg product/mu", "pass": true}
+      ],
+      "finding": "RGB-P0-001",
+      "bug_status": "FIXED",
+      "regression_test": "rgb_fertilizer/tests/test_nni_unavailable_policy.py",
+      "historical_impact": "Invalidate continuous-mode outputs whose metadata records nni_for_nr=fallback or synthetic_gradient=true."
+    },
+    {
+      "id": "RGB-NODATA-001",
+      "algorithm": "RGB",
+      "case": "nodata",
+      "input": {"red": null, "green": null, "blue": null},
+      "expected": {"crop_valid": false, "machine_value": -9999.0},
+      "pass": true
+    },
+    {
+      "id": "M3M-NORMAL-001",
+      "algorithm": "M3M",
+      "case": "normal",
+      "input": {"red": 0.2, "rededge": 0.3, "nir": 0.6, "Ns_kg_N_ha": 69.0, "n_fraction": 0.46, "adjustment": [-0.2, 0.0, 0.2]},
+      "steps": [
+        {"name": "NDRE", "formula": "(NIR-RE)/(NIR+RE+1e-8)", "expected": 0.33333333, "actual": 0.333333343, "unit": "dimensionless", "pass": true},
+        {"name": "RVI", "formula": "NIR/(RED+1e-8)", "expected": 2.99999985, "actual": 2.999999762, "unit": "dimensionless", "pass": true},
+        {"name": "CIre", "formula": "NIR/(RE+1e-8)-1", "expected": 0.999999933, "actual": 1.0, "unit": "dimensionless", "pass": true},
+        {"name": "OSAVI", "formula": "1.16*(NIR-RED)/(NIR+RED+0.16+1e-8)", "expected": 0.483333328, "actual": 0.483333379, "unit": "dimensionless", "pass": true},
+        {"name": "baseline_product", "formula": "Ns/n_fraction", "expected": 150.0, "actual": 150.0, "unit": "kg product/ha", "pass": true},
+        {"name": "continuous_product", "formula": "baseline*(1+adjustment)", "expected": [120.0, 150.0, 180.0], "actual": [120.0, 150.0, 180.0], "unit": "kg product/ha", "pass": true},
+        {"name": "machine_rate", "formula": "continuous_product/15", "expected": [8.0, 10.0, 12.0], "unit": "kg product/mu", "pass": true}
+      ]
+    },
+    {
+      "id": "M3M-MASK-001",
+      "algorithm": "M3M",
+      "case": "crop_mask_scope",
+      "input": {"SI": [0.8, 1.2, 0.0, 0.0], "crop_mask": [true, true, false, false]},
+      "steps": [
+        {"name": "SI_mean", "expected": 1.0, "before_fix_actual": 0.5, "actual": 1.0, "unit": "dimensionless", "pass": true},
+        {"name": "adjustment_on_crop", "expected": [0.4, -0.3], "before_fix_actual": [-0.4, -0.4], "actual": [0.4, -0.3], "unit": "fraction", "pass": true}
+      ],
+      "finding": "M3M-P0-001",
+      "bug_status": "FIXED",
+      "regression_test": "uav_multispectral_fertilizer/tests/test_si_mask_scope.py",
+      "historical_impact": "Phase 5 real acceptance changed all 9054 valid machine pixels; the prior M3M result is invalidated and recomputation is required."
+    },
+    {
+      "id": "M3M-NODATA-001",
+      "algorithm": "M3M",
+      "case": "zero_denominator_or_nodata",
+      "input": {"red": 0.0, "rededge": 0.0, "nir": 0.0},
+      "expected": {"NDRE": null, "crop_valid": false, "machine_value": -9999.0},
+      "pass": true
+    },
+    {
+      "id": "SAT-NORMAL-001",
+      "algorithm": "SATELLITE",
+      "case": "normal_downstream_response",
+      "input": {"SI": [0.8, 1.0, 1.2], "DAT_day": 30, "R_product_kg_mu": 10.0, "stage_k": 1.1, "response_gain": 1.08},
+      "steps": [
+        {"name": "response_multiplier", "formula": "1+k*gain*(1-SI)", "expected": [1.2376, 1.0, 0.7624], "unit": "dimensionless", "pass": true},
+        {"name": "continuous_product", "formula": "R_product*m/mean(m)", "expected": [12.376, 10.0, 7.624], "unit": "kg product/mu", "pass": true},
+        {"name": "zone_order", "expected": [3, 2, 1], "unit": "categorical", "pass": true}
+      ]
+    },
+    {
+      "id": "SAT-STAC-OFFSET-001",
+      "algorithm": "SATELLITE",
+      "case": "stac_scale_offset",
+      "input": {"red_DN": 2000, "rededge_DN": 3000, "nir_DN": 5000, "scale": 0.0001, "offset": -0.1},
+      "steps": [
+        {"name": "reflectance", "formula": "DN*scale+offset", "expected": {"red": 0.1, "rededge": 0.2, "nir": 0.4}, "before_fix_actual": {"red": 0.2, "rededge": 0.3, "nir": 0.5}, "actual": {"red": 0.1, "rededge": 0.2, "nir": 0.4}, "unit": "surface reflectance", "pass": true},
+        {"name": "NDVI", "expected": 0.6, "before_fix_actual": 0.428571429, "actual": 0.6, "unit": "dimensionless", "pass": true},
+        {"name": "NDRE", "expected": 0.333333333, "before_fix_actual": 0.25, "actual": 0.333333333, "unit": "dimensionless", "pass": true}
+      ],
+      "finding": "SAT-P0-001",
+      "bug_status": "FIXED",
+      "regression_test": "satellite_fertilizer/tests/test_stac_radiometry.py",
+      "historical_impact": "Invalidate/recompute STAC-derived results unless the selected assets are proved to have identity-equivalent metadata for the old fallback."
+    },
+    {
+      "id": "SAT-NODATA-001",
+      "algorithm": "SATELLITE",
+      "case": "all_nodata",
+      "input": {"red": null, "rededge": null, "nir": null},
+      "expected": {"valid_count": 0, "continuous_value": -9999.0, "execution_value": -9999.0},
+      "pass": true
+    }
+  ]
+}

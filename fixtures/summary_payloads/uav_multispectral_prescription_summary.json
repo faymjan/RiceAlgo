@@ -1,0 +1,52 @@
+{
+  "_schema_version": "1.0",
+  "_note": "Reference fixture for P1-29C ingestion contract. Fields match make_summary_json() output exactly. Do NOT auto-apply to business records without human review.",
+  "algorithm_key": "uav_multispectral_fertilizer_prescription",
+  "algorithm_version": "0.1.0",
+  "job_id": "3f7a2b14-0000-4000-a000-000000000003",
+  "external_task_id": "task_20260101_uav789",
+  "result_type": "prescription_map",
+  "output_mode": null,
+  "scope": {},
+  "summary": {
+    "output_dir": "/data/tasks/task_20260101_uav789",
+    "index_type": "NDVI",
+    "band_count": 5,
+    "covered_area_mu": 45.2
+  },
+  "numeric_result_allowed": false,
+  "review_required": true,
+  "confidence_level": "medium",
+  "blocked_actions": [
+    "apply_fertilizer_directly",
+    "create_fertilizer_record_directly"
+  ],
+  "limitations": [
+    "处方图需人工审核，不能自动施肥",
+    "多光谱诊断结果为参考，不代表最终施肥决策",
+    "处方图不是已执行施肥行为，不得写入农事记录"
+  ],
+  "artifacts": [
+    {
+      "type": "project_all_zip",
+      "file_name": "project_all.zip",
+      "public_download_path": "/api/download/task_20260101_uav789/project_all.zip",
+      "mime_type": "application/zip",
+      "is_primary": true
+    },
+    {
+      "type": "rasters_all_zip",
+      "file_name": "rasters_all.zip",
+      "public_download_path": "/api/download/task_20260101_uav789/rasters_all.zip",
+      "mime_type": "application/zip",
+      "is_primary": false
+    },
+    {
+      "type": "analysis_report_pdf",
+      "file_name": "analysis_report.pdf",
+      "public_download_path": "/api/download/task_20260101_uav789/analysis_report.pdf",
+      "mime_type": "application/pdf",
+      "is_primary": false
+    }
+  ]
+}

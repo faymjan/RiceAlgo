@@ -1,0 +1,29 @@
+ARG BASE_IMAGE=python:3.11.10-slim-bookworm
+FROM ${BASE_IMAGE}
+ARG GIT_COMMIT=unknown
+ARG PLATFORM_RELEASE=dev
+LABEL org.opencontainers.image.source="https://github.com/faymjan/rice-algorithms" \
+      org.opencontainers.image.revision="${GIT_COMMIT}" \
+      org.opencontainers.image.version="${PLATFORM_RELEASE}"
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8 \
+    ALGORITHM_GIT_COMMIT=${GIT_COMMIT} PLATFORM_RELEASE=${PLATFORM_RELEASE}
+RUN apt-get update && apt-get install -y --no-install-recommends openjdk-17-jdk-headless \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY rice_phenology_algorithm/requirements.txt /app/rice_phenology_algorithm/requirements.txt
+RUN python -m pip install --no-cache-dir --disable-pip-version-check -r /app/rice_phenology_algorithm/requirements.txt
+COPY algorithm_runtime /app/algorithm_runtime
+COPY rice_phenology_algorithm /app/rice_phenology_algorithm
+RUN cd /app/rice_phenology_algorithm/java_core \
+    && mkdir -p org/netcia/cropgrow \
+    && cp RiceDeve.java org/netcia/cropgrow/RiceDeve.java \
+    && javac -encoding UTF-8 org/netcia/cropgrow/RiceDeve.java \
+    && javac -encoding UTF-8 -cp . RiceDeveRunner.java \
+    && useradd --system --uid 10001 appuser \
+    && chown -R appuser:appuser /app
+USER 10001
+WORKDIR /app/rice_phenology_algorithm
+EXPOSE 19094
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:19094/api/health', timeout=3).read()"
+CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "19094", "--no-access-log"]

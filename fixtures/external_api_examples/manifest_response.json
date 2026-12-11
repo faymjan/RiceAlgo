@@ -1,0 +1,90 @@
+{
+  "code": 200,
+  "data": {
+    "manifest_version": "1.0",
+    "total": 5,
+    "async_count": 4,
+    "sync_count": 1,
+    "capabilities": [
+      {
+        "algorithm_key": "rice_cultivation_plan",
+        "display_name": "水稻栽培方案",
+        "description": "根据品种、气象、土壤生成完整栽培施肥方案，输出 PDF 报告",
+        "execution_mode": "async",
+        "base_url": "https://cultivation.rice.vin",
+        "submit_endpoint": "POST /api/full-plan/pdf/save",
+        "status_endpoint": "GET /api/progress/{task_id}",
+        "result_endpoint": "GET /api/download/pdf/{report_id}",
+        "numeric_result_allowed": false,
+        "review_required": true,
+        "recommended_for_current_round": true,
+        "note": "四个核心异步任务能力之一；本轮外部对接优先覆盖"
+      },
+      {
+        "algorithm_key": "rgb_fertilizer_prescription",
+        "display_name": "RGB 影像施肥处方",
+        "description": "基于无人机 RGB 影像，通过 VARI/PNC 指数反演长势，生成分区施肥处方图",
+        "execution_mode": "async",
+        "base_url": "https://rgb.rice.vin",
+        "submit_endpoint": "POST /api/start-prescription",
+        "status_endpoint": "GET /api/progress/{task_id}",
+        "result_endpoint": "GET /api/download-zip/{task_id}",
+        "numeric_result_allowed": false,
+        "review_required": true,
+        "recommended_for_current_round": true,
+        "note": "四个核心异步任务能力之一；本轮外部对接优先覆盖"
+      },
+      {
+        "algorithm_key": "uav_multispectral_fertilizer_prescription",
+        "display_name": "无人机多光谱施肥处方",
+        "description": "基于无人机多光谱影像（R/G/RE/NIR），通过 NDRE/NDVI 反演，生成精准处方图",
+        "execution_mode": "async",
+        "base_url": "https://uav.rice.vin",
+        "submit_endpoint": "POST /api/start-prescription",
+        "status_endpoint": "GET /api/progress/{task_id}",
+        "result_endpoint": "GET /download/{rel_path}",
+        "numeric_result_allowed": false,
+        "review_required": true,
+        "recommended_for_current_round": true,
+        "note": "四个核心异步任务能力之一；本轮外部对接优先覆盖"
+      },
+      {
+        "algorithm_key": "satellite_fertilizer_prescription",
+        "display_name": "卫星遥感施肥处方",
+        "description": "自动拉取 Sentinel-2 卫星影像，结合 AOI 区域生成处方图，支持定性/定量双模式",
+        "execution_mode": "async",
+        "base_url": "https://satellite.rice.vin",
+        "submit_endpoint": "POST /api/gen-rx-from-auto",
+        "status_endpoint": "GET /api/progress/{task_id}",
+        "result_endpoint": "GET /api/report/{task_id}",
+        "numeric_result_allowed": false,
+        "review_required": true,
+        "recommended_for_current_round": true,
+        "note": "四个核心异步任务能力之一；本轮外部对接优先覆盖"
+      },
+      {
+        "algorithm_key": "rice_phenology_prediction",
+        "display_name": "水稻生育期预测",
+        "description": "水稻生育期预测与关键发育节点推算，支持直播/移栽场景，输出 10 个生育期日期",
+        "execution_mode": "sync",
+        "base_url": "https://phenology.rice.vin",
+        "submit_endpoint": "POST /api/predict",
+        "status_endpoint": null,
+        "result_endpoint": null,
+        "numeric_result_allowed": false,
+        "review_required": true,
+        "recommended_for_current_round": false,
+        "note": "同步轻量能力；已开放，本轮外部系统可暂不接入，后续稷元·知稻智能体统一调度时覆盖。第一阶段不强制写入 algorithm runtime DB。"
+      }
+    ],
+    "artifact_download_base": "/api/external/algorithm-artifacts/{artifact_id}/download",
+    "security_boundaries": [
+      "External systems must not connect to PostgreSQL directly",
+      "Responses never include storage_uri or raw filesystem paths",
+      "artifact_id-based download only; no direct file path access",
+      "failed jobs are never wrapped as success",
+      "numeric_result_allowed=false results require human review before use"
+    ]
+  },
+  "msg": "success"
+}

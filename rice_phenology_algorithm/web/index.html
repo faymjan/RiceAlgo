@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>水稻生育期预测</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div><span class="eyebrow">PHENOLOGY · RICEDEVE</span><h1>水稻生育期预测</h1></div>
+      <div id="service-status" class="status">正在检查服务…</div>
+    </header>
+
+    <form id="task-form">
+      <section class="card" aria-labelledby="input-title">
+        <h2 id="input-title">1. 数据输入</h2>
+        <div class="grid two">
+          <label>播种日期<input id="sowing-date" type="date" required></label>
+          <label>移栽日期（直播稻可留空）<input id="transplanting-date" type="date"></label>
+        </div>
+        <label>逐日气象数据（JSON）
+          <textarea id="weather" rows="10" required placeholder='{"dates":["2026-05-01"],"tmax":[25.0],"tmin":[15.0]}'></textarea>
+          <small>dates、tmax、tmin 长度必须一致；温度单位为 ℃。</small>
+        </label>
+      </section>
+
+      <section class="card" aria-labelledby="params-title">
+        <h2 id="params-title">2. 算法参数</h2>
+        <label>品种参数（11 项，以英文逗号分隔）
+          <input id="variety-params" required value="2,31.3,28,0.08,0.01,0.5,1,5,1,0,0">
+          <small>参数来源未经专家确认时，结果仅供参考；页面不会伪造置信度。</small>
+        </label>
+        <details><summary>高级信息</summary><p>顺序：播种深度、纬度、OT、TS、PS、IE、FDF、伸长节间数、花期热胁迫系数、移栽 GDD、移栽 PDT。</p></details>
+      </section>
+
+      <section class="card actions" aria-labelledby="run-title">
+        <div><h2 id="run-title">3. 执行</h2><p>任务在后台运行，可取消当前预测；取消后的任务不会发布有效结果。</p></div>
+        <div><button id="run" type="submit">开始预测</button><button id="cancel" class="secondary" type="button" disabled>取消任务</button></div>
+      </section>
+    </form>
+
+    <section class="card" aria-labelledby="progress-title">
+      <h2 id="progress-title">4. 进度</h2>
+      <progress id="progress" max="100" value="0"></progress>
+      <p id="progress-message">尚未提交任务</p>
+    </section>
+
+    <section class="card" aria-labelledby="result-title">
+      <h2 id="result-title">5. 结果</h2>
+      <div id="result" class="empty">预测完成后将在这里显示关键生育期日期。</div>
+    </section>
+
+    <section class="card muted" aria-labelledby="artifact-title">
+      <h2 id="artifact-title">6. Artifacts</h2><p>当前工具返回结构化 JSON 结果，不生成文件型 artifact。</p>
+    </section>
+    <section class="card warning" aria-labelledby="limit-title">
+      <h2 id="limit-title">7. 限制与说明</h2>
+      <p>当前模型为外部黑盒工具；仅完成江苏宜兴单站点直播稻验证。结果不能直接替代田间观测和专家复核。取消通过终止外部预测进程实现，不代表模型内部支持协作式取消。</p>
+    </section>
+    <footer><span id="version">版本加载中…</span> · <a href="/docs">API 文档</a></footer>
+  </main>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "detail": {
+    "code": 401,
+    "error_code": "UNAUTHORIZED",
+    "error_message": "Invalid or missing X-API-Key"
+  }
+}

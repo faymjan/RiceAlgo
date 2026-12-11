@@ -1,0 +1,20 @@
+{
+  "_endpoint": "POST /api/external/phenology/predict",
+  "_scenario": "RICE_PHENOLOGY_INTERNAL_BASE_URL not configured on hub server",
+  "detail": {
+    "code": 503,
+    "error_code": "PHENOLOGY_SERVICE_NOT_CONFIGURED",
+    "error_message": "生育期预测服务未配置（RICE_PHENOLOGY_INTERNAL_BASE_URL 未设置），请联系平台管理员"
+  },
+  "_other_error_codes": {
+    "PHENOLOGY_SERVICE_UNAVAILABLE": "内部服务连接失败（网络不通或服务未启动）",
+    "PHENOLOGY_SERVICE_TIMEOUT": "内部服务响应超时（默认 30s）",
+    "PHENOLOGY_SERVICE_ERROR": "内部服务返回非 200 响应"
+  },
+  "_resolution": [
+    "确认 rice-phenology 服务已启动（默认端口 19094）",
+    "设置 RICE_PHENOLOGY_INTERNAL_BASE_URL=http://127.0.0.1:19094",
+    "重启 algorithm_hub",
+    "验证：curl http://127.0.0.1:19094/api/health"
+  ]
+}

@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# Java compiled artifacts
+java_core/*.class
+java_core/**/*.class
+java_core/org/
+
+# Runtime data
+data/
+logs/
+*.log

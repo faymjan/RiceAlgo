@@ -1,0 +1,12 @@
+{
+  "code": 200,
+  "data": {
+    "task_id": "20260606_a3f9b2",
+    "algorithm_key": "rice_cultivation_plan",
+    "status": "running",
+    "progress_percent": 45,
+    "updated_at": "2026-06-06T08:30:15Z",
+    "message": "正在生成施肥方案 PDF"
+  },
+  "msg": "success"
+}

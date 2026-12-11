@@ -1,0 +1,54 @@
+{
+  "executed_at": "2026-08-05",
+  "endpoint": "POST /api/start-prescription",
+  "input_asset_sha256": "c0315f41108b6ea3a0736e86a12e2a5684d78334ced0369993fc318c55855fe1",
+  "aoi_path": "uav_multispectral_fertilizer/resources/input/golden_cases/one_raster_footprint.geojson",
+  "aoi_source": "raster_footprint",
+  "runs": [
+    {
+      "task_id": "6faaa708b77f4314987dedfa0bbdcac1",
+      "start_utc": "2026-08-05T10:41:28Z",
+      "end_utc": "2026-08-05T10:41:29Z",
+      "elapsed_seconds": 1.11184,
+      "status": "finished",
+      "output_directory": "uav_multispectral_fertilizer/resources/outputs/20260805_184128_8b12036f"
+    },
+    {
+      "task_id": "c81efe25701044a7b7d03332e08dd5bc",
+      "start_utc": "2026-08-05T10:41:29Z",
+      "end_utc": "2026-08-05T10:41:31Z",
+      "elapsed_seconds": 1.254631,
+      "status": "finished",
+      "output_directory": "uav_multispectral_fertilizer/resources/outputs/20260805_184129_3798be4d"
+    }
+  ],
+  "core_result": {
+    "level_rates_kg_ha": [90.1210121486498, 139.21603327212125, 188.31105439559272],
+    "prescription_min_kg_ha": 90.12100982666016,
+    "prescription_max_kg_ha": 188.31105041503906,
+    "prescription_mean_kg_ha": 132.9652862548828,
+    "effective_crop_area_ha": 0.09670050718544516,
+    "raster_footprint_area_ha": 0.5811929395393934,
+    "result_bounds_wgs84": [[31.66055681291367, 121.5576455763691], [31.661238795564604, 121.55845598432443]],
+    "scientific_validation_status": "LIMITED",
+    "warning_codes": ["PNC_CLUSTER_FEATURE_DEGENERATE"]
+  },
+  "core_geotiff_sha256": {
+    "agb_tif": "0fba87ae951ac33b3610a6ec1ef7ebe1abe8901c9bd84af9267e45dba51c1b52",
+    "pnc_tif": "2764f1d0904b03a0bc592e486a8af06124079cce47a687db139cf26100600aea",
+    "nni_tif": "29aa1c138bcc0d468587c89907922c627bbba060874b2a147af565a86cc6bfe0",
+    "cluster_labels_tif": "7ee49b81dc69693d5f565a11df784d16462711f122d2437908297ca265e6f73e",
+    "rice_n_requirement_tif": "6cfab0cd9bcc19f8ddb85719aba7f5dc69c2880e1915924dee7826258a51e7ab",
+    "rice_fertilizer_prescription_tif": "8675bfc7d638eed58bd4c550a62f522658851b4564dc5fa59f6c5104a02ab625"
+  },
+  "comparison": {
+    "level_rates_equal": true,
+    "prescription_statistics_equal": true,
+    "areas_equal": true,
+    "bounds_equal": true,
+    "artifact_types_equal": true,
+    "warning_codes_equal": true,
+    "core_geotiff_hashes_equal": true,
+    "core_business_equal": true
+  }
+}

@@ -1,0 +1,26 @@
+[Unit]
+Description=Smart Rice - cleanup uploaded input task folders
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Change these to your deployment paths
+WorkingDirectory=/opt/smart-rice-src-v1
+
+# Optional: activate venv if you use one
+# ExecStart=/opt/smart-rice-src-v1/.venv/bin/python tools/cleanup_input_tasks.py
+ExecStart=/usr/bin/python3 tools/cleanup_input_tasks.py
+
+# Retention policy
+Environment=INPUT_RETENTION_DAYS=1
+Environment=AOI_STAGE_RETENTION_SECONDS=86400
+# Environment=INPUT_BASE=/data/smart-rice/input
+# Environment=CLEANUP_INPUT_TASKS=1
+
+# Hardening (safe defaults)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+

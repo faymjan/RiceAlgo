@@ -1,0 +1,46 @@
+{
+  "captured_at": "2026-08-06T00:36:25+00:00",
+  "execution_mode": "real",
+  "algorithm_key": "rice_cultivation_plan",
+  "native_algorithm_id": "cultivation_algorithm",
+  "algorithm_version": "0.1.0",
+  "source_checkpoint": "a2027d62a994bab5c5199102cf3508ced6ba38ca",
+  "handoff_commit_resolution": "Use the Git commit containing this package document.",
+  "delivery_manifest_sha256": "423375e217fb7e21d6f1b57fc1a4502cc9767556f1ae7966a510ca718bf43b58",
+  "algorithm_repository_head_at_execution": "a2027d62a994bab5c5199102cf3508ced6ba38ca",
+  "algorithm_worktree_dirty": true,
+  "cultivation_relevant_files_frozen": true,
+  "dirty_scope_note": "Repository dirty state is caused by preserved satellite and UAV work outside the cultivation package.",
+  "build_source_sha256": "7bb8b0ab86de9b0235523ee4d5e3762b32f9ef951045640b84fd2e59cf18228a",
+  "key_source_file_sha256": {
+    "cultivation_algorithm/main.py": "0f70aceb9947ef1bfad51c6da429e3e2ab749db069a9657f8d1a2a37f03c057a",
+    "cultivation_algorithm/generate_full_plan.py": "19753310c9175c37cc1c46b839b655087431fd9cdd93c3260069ceab2102e132",
+    "cultivation_algorithm/plan_normalization.py": "6833137692977ae1bdc7716398e9c8af0202925d70e90952b769b04cef47ce9b",
+    "cultivation_algorithm/report_pdf.py": "348d971b23bc7f2a06f3013381cf0ba3bb4f7bf5e78054ad77b670c09bff29a5"
+  },
+  "runtime_manifest_sha256": "6b659f26e2358657617ced0f4e6ff7889aa1ff21022bf2979e17baf70548ae44",
+  "test_result": {
+    "command": "python -m pytest cultivation_algorithm/tests -q",
+    "passed": 170,
+    "failed": 0,
+    "skipped": 0
+  },
+  "golden_consistency": {
+    "request_sha256": "111612b571f474803d7a4ff85e41a7e25e873781a12fd1239c9e3a1939321489",
+    "run_1_task_id": "cecef2cb13814aa88fb47be8c1bf4d8f",
+    "run_2_task_id": "7469ffd826d04feb95fcfa84bf80e151",
+    "run_1_result_json_sha256": "fc99c8410d02065ab24f0174cfa3fd0c16e2aa1fe6b52ad93c9fa5a8e99bc1d5",
+    "run_2_result_json_sha256": "eeb6c2cea963410d7480edd00e90096536bec0e6f2d1712334366ec4e4ea5d74",
+    "normalized_business_result_sha256": "57afc63239c5d10e48f8c16d94a55aebe5108d0e122496c4d5b58a3a723b3069",
+    "consistent": true,
+    "allowed_differences": ["task_id", "report_id", "timestamps", "logs", "output paths", "PDF generation metadata"]
+  },
+  "structured_error_evidence": {
+    "empty_request": "PARAM_INVALID",
+    "missing_required_module": "PARAM_INVALID",
+    "invalid_ratio": "PARAM_INVALID",
+    "illegal_range": "PARAM_INVALID",
+    "strict_weather_unavailable": "WEATHER_ERROR"
+  },
+  "evidence_location": "Local audit evidence is retained outside Git; no runtime artifact is part of this package."
+}

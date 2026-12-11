@@ -1,0 +1,153 @@
+# Local input/output resources
+**/resources/input/
+**/resources/output/
+**/resources/outputs/
+**/resources/cache/
+**/resources/tmp/
+
+# Algorithm generated files
+**/output/
+**/outputs/
+**/result/
+**/results/
+
+# Private data and datasets
+**/data/
+**/datasets/
+**/raw_data/
+**/private_data/
+
+# Model files
+**/models/
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.onnx
+*.ckpt
+
+# Raster / GIS files
+*.tif
+*.tiff
+*.vrt
+*.img
+*.ovr
+*.aux.xml
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.geojson
+*.zip
+
+# Font files
+*.ttf
+*.otf
+*.woff
+*.woff2
+
+# Local environment
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.idea/
+.vscode/
+.pytest_cache/
+
+# Logs
+*.log
+**/*.log
+*.out
+*.err
+
+# Pytest / collected test artifacts
+.pytest_cache/
+**/.pytest_cache/
+**/.pytest-collect.txt
+**/tests_collected.txt
+**/pytest_final_visible.log
+
+# Debug scratch files
+**/tools/debug/
+**/tools/debug/scratch/
+**/debug/
+**/scratch/
+
+# Temporary files
+tmp/
+temp/
+**/tmp/
+**/temp/
+**/tmp_*
+**/*_tmp.*
+**/tmp*.txt
+**/tmp*.html
+**/tmp*.py
+
+# Generated check files
+**/check_*_stats.json
+**/tmp_upload_list.txt
+
+# Office/reference documents, keep out unless explicitly needed
+*.docx
+*.doc
+*.pdf
+# Logs and test artifacts
+*.log
+**/*.log
+*.out
+*.err
+**/pytest_final_visible.log
+**/tests_collected.txt
+**/.pytest-collect.txt
+
+# Debug and scratch files
+**/tools/debug/
+**/debug/
+**/scratch/
+**/tmp_*
+**/tmp*.txt
+**/tmp*.html
+**/tmp*.py
+
+# Generated check artifacts
+**/check_*_stats.json
+**/tmp_upload_list.txt
+**/*_REAL_ACCEPTANCE.txt
+
+# Office/reference documents, exclude unless intentionally versioned
+*.docx
+*.doc
+*.pdf
+
+rice-algorithms-env/
+.claude/
+
+# Private governance and recovery snapshots
+.runtime/private/
+
+# Repo-local generated acceptance workspaces
+.runtime/acceptance/
+
+# Repo-local generated audit scratch (PDF text/render intermediates)
+.runtime/audit/
+
+# Local database files
+.env.local
+*.db
+*.sqlite
+*.sqlite3
+
+# Public candidate: keep only synthetic JSON fixtures and code
+.env
+.env.*
+!.env.example
+*.tif
+*.tiff
+*.pdf
+*.xlsx
+*.db
+*.sqlite

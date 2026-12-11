@@ -1,0 +1,23 @@
+{
+  "_comment": "多光谱处方提交使用 multipart/form-data，此 JSON 展示字段含义",
+  "_endpoint": "POST https://uav.rice.vin/api/start-prescription",
+  "_content_type": "multipart/form-data",
+  "fields": {
+    "file": "<binary: 无人机多光谱 GeoTIFF，5波段：Blue/Green/Red/RedEdge/NIR>",
+    "index_type": "NDRE",
+    "zone_count": 4,
+    "min_area_ha": 0.1
+  },
+  "_note_index_type": "NDRE（推荐，使用 RedEdge 波段，对水稻氮素更敏感）或 NDVI（通用）",
+  "_example_curl": "curl -X POST -H 'X-API-Key: YOUR_KEY' -F 'file=@field_multispectral.tif' -F 'index_type=NDRE' -F 'zone_count=4' https://uav.rice.vin/api/start-prescription",
+  "_expected_response": {
+    "code": 200,
+    "data": {
+      "task_id": "uav_20260607_e5f6g7",
+      "algorithm_key": "uav_multispectral_fertilizer_prescription",
+      "status": "pending",
+      "submitted_at": "2026-06-07T09:05:00Z"
+    },
+    "msg": "success"
+  }
+}

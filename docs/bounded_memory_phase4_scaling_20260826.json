@@ -1,0 +1,152 @@
+{
+  "scope": "full_production_entrypoint_synthetic_no_user_data",
+  "hard_rss_cap_mib": 1024,
+  "algorithms": {
+    "rgb": {
+      "cases": [
+        {
+          "scale": "small",
+          "width": 256,
+          "height": 256,
+          "pixels": 65536,
+          "bands": 3,
+          "wall_time_seconds": 3.589190899860114,
+          "baseline_rss_mib": 166.12109375,
+          "peak_rss_mib": 335.1171875,
+          "peak_delta_rss_mib": 168.99609375,
+          "temp_disk_peak_mib": 6.224151611328125,
+          "output_validity": true,
+          "output_grid": [
+            256,
+            256
+          ],
+          "output_dtype": "float32",
+          "output_valid_pixels": 49876,
+          "result_equivalence": true,
+          "process_tree_peak_rss_mib": 332.07421875,
+          "hard_rss_cap_mib": 1024
+        },
+        {
+          "scale": "medium",
+          "width": 1024,
+          "height": 1024,
+          "pixels": 1048576,
+          "bands": 3,
+          "wall_time_seconds": 7.22076419997029,
+          "baseline_rss_mib": 165.91796875,
+          "peak_rss_mib": 514.5703125,
+          "peak_delta_rss_mib": 348.65234375,
+          "temp_disk_peak_mib": 79.34915161132812,
+          "output_validity": true,
+          "output_grid": [
+            1024,
+            1024
+          ],
+          "output_dtype": "float32",
+          "output_valid_pixels": 797920,
+          "result_equivalence": true,
+          "process_tree_peak_rss_mib": 534.1953125,
+          "hard_rss_cap_mib": 1024
+        },
+        {
+          "scale": "large",
+          "width": 2048,
+          "height": 2048,
+          "pixels": 4194304,
+          "bands": 3,
+          "wall_time_seconds": 15.690130800008774,
+          "baseline_rss_mib": 165.87109375,
+          "peak_rss_mib": 667.78515625,
+          "peak_delta_rss_mib": 501.9140625,
+          "temp_disk_peak_mib": 313.3491516113281,
+          "output_validity": true,
+          "output_grid": [
+            2048,
+            2048
+          ],
+          "output_dtype": "float32",
+          "output_valid_pixels": 3191682,
+          "result_equivalence": true,
+          "process_tree_peak_rss_mib": 717.9375,
+          "hard_rss_cap_mib": 1024
+        }
+      ],
+      "bounded_peak_delta_spread_mib": 332.91796875,
+      "all_outputs_valid": true,
+      "all_result_equivalent": true
+    },
+    "m3m": {
+      "cases": [
+        {
+          "scale": "small",
+          "width": 256,
+          "height": 256,
+          "pixels": 65536,
+          "bands": 5,
+          "wall_time_seconds": 0.7415756001137197,
+          "baseline_rss_mib": 228.28125,
+          "peak_rss_mib": 263.80859375,
+          "peak_delta_rss_mib": 35.52734375,
+          "temp_disk_peak_mib": 7.494037628173828,
+          "output_validity": true,
+          "output_grid": [
+            79,
+            79
+          ],
+          "output_dtype": "float32",
+          "output_valid_pixels": 5929,
+          "result_equivalence": true,
+          "process_tree_peak_rss_mib": 278.234375,
+          "hard_rss_cap_mib": 1024
+        },
+        {
+          "scale": "medium",
+          "width": 1024,
+          "height": 1024,
+          "pixels": 1048576,
+          "bands": 5,
+          "wall_time_seconds": 21.404437800170854,
+          "baseline_rss_mib": 228.2421875,
+          "peak_rss_mib": 360.8671875,
+          "peak_delta_rss_mib": 132.625,
+          "temp_disk_peak_mib": 129.52960205078125,
+          "output_validity": true,
+          "output_grid": [
+            316,
+            316
+          ],
+          "output_dtype": "float32",
+          "output_valid_pixels": 97969,
+          "result_equivalence": true,
+          "process_tree_peak_rss_mib": 363.7578125,
+          "hard_rss_cap_mib": 1024
+        },
+        {
+          "scale": "large",
+          "width": 2048,
+          "height": 2048,
+          "pixels": 4194304,
+          "bands": 5,
+          "wall_time_seconds": 92.25049300002865,
+          "baseline_rss_mib": 228.44921875,
+          "peak_rss_mib": 639.71875,
+          "peak_delta_rss_mib": 411.26953125,
+          "temp_disk_peak_mib": 518.118408203125,
+          "output_validity": true,
+          "output_grid": [
+            632,
+            632
+          ],
+          "output_dtype": "float32",
+          "output_valid_pixels": 395641,
+          "result_equivalence": true,
+          "process_tree_peak_rss_mib": 658.2109375,
+          "hard_rss_cap_mib": 1024
+        }
+      ],
+      "bounded_peak_delta_spread_mib": 375.7421875,
+      "all_outputs_valid": true,
+      "all_result_equivalent": true
+    }
+  }
+}

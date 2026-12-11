@@ -1,0 +1,2117 @@
+{
+  "components": {
+    "parameters": {
+      "RequestId": {
+        "in": "header",
+        "name": "X-Request-ID",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "TraceId": {
+        "in": "header",
+        "name": "X-Trace-ID",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "schemas": {
+      "AlgorithmCatalog": {
+        "properties": {
+          "algorithms": {
+            "items": {
+              "$ref": "#/components/schemas/AlgorithmManifest"
+            },
+            "type": "array"
+          },
+          "tool_contract_version": {
+            "const": "1"
+          },
+          "total": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tool_contract_version",
+          "algorithms",
+          "total"
+        ],
+        "type": "object"
+      },
+      "AlgorithmManifest": {
+        "required": [
+          "tool_id",
+          "algorithm_version",
+          "tool_contract_version"
+        ],
+        "type": "object"
+      },
+      "Artifact": {
+        "additionalProperties": true,
+        "properties": {
+          "artifact_id": {
+            "type": "string"
+          },
+          "artifact_type": {
+            "type": "string"
+          },
+          "checksum": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "object_ref": {
+            "pattern": "^artifact:",
+            "type": "string"
+          },
+          "provenance": {
+            "type": "object"
+          },
+          "reference": {
+            "pattern": "^/artifacts/",
+            "type": "string"
+          },
+          "retention_class": {
+            "enum": [
+              "TEMP",
+              "CACHE",
+              "RESULT",
+              "EVIDENCE"
+            ]
+          },
+          "role": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "validity": {
+            "const": "VALID"
+          }
+        },
+        "required": [
+          "artifact_id",
+          "artifact_type",
+          "role",
+          "validity",
+          "size_bytes",
+          "checksum",
+          "content_type",
+          "object_ref",
+          "reference",
+          "created_at",
+          "expires_at",
+          "retention_class",
+          "provenance"
+        ],
+        "type": "object"
+      },
+      "Asset": {
+        "additionalProperties": false,
+        "properties": {
+          "acquired_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "asset_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "asset_type": {
+            "enum": [
+              "UAV_RGB_ORTHOMOSAIC",
+              "UAV_MULTISPECTRAL_ORTHOMOSAIC",
+              "SATELLITE_SCENE",
+              "FIELD_BOUNDARY",
+              "STRUCTURED_AGRONOMIC_INPUT"
+            ],
+            "type": "string"
+          },
+          "bands": {
+            "type": [
+              "array",
+              "object",
+              "null"
+            ]
+          },
+          "bounds": {
+            "type": [
+              "array",
+              "object",
+              "null"
+            ]
+          },
+          "checksum": {
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "content_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "crs": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nodata": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ]
+          },
+          "object_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provenance": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "reference": {
+            "description": "asset://, s3:// or https:// reference; client-local paths are rejected",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolution": {
+            "type": [
+              "number",
+              "array",
+              "null"
+            ]
+          },
+          "sha256": {
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "size_bytes": {
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "object",
+              "null"
+            ]
+          },
+          "uri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "asset_id",
+          "asset_type"
+        ],
+        "type": "object"
+      },
+      "BatchRequestV1": {
+        "additionalProperties": false,
+        "properties": {
+          "batch_request_id": {
+            "type": "string"
+          },
+          "client_metadata": {
+            "type": "object"
+          },
+          "context": {
+            "type": "object"
+          },
+          "execution": {
+            "properties": {
+              "batch_item_concurrency": {
+                "maximum": 1,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "idempotency_key": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "idempotency_key"
+            ],
+            "type": "object"
+          },
+          "items": {
+            "items": {
+              "type": "object"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          },
+          "tool_contract_version": {
+            "const": "1"
+          },
+          "tool_id": {
+            "const": "cultivation"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "CancelResponse": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "batch": {
+            "$ref": "#/components/schemas/PlatformRecord"
+          },
+          "job": {
+            "$ref": "#/components/schemas/PlatformRecord"
+          }
+        },
+        "required": [
+          "accepted"
+        ],
+        "type": "object"
+      },
+      "Error": {
+        "additionalProperties": true,
+        "properties": {
+          "category": {
+            "enum": [
+              "INVALID_INPUT",
+              "UNSUPPORTED_INPUT",
+              "MISSING_REQUIRED_PARAMETER",
+              "SCIENTIFIC_PRECONDITION_FAILED",
+              "RESOURCE_LIMIT",
+              "TEMP_STORAGE_INSUFFICIENT",
+              "MEMORY_LIMIT",
+              "WORKER_UNAVAILABLE",
+              "TIMEOUT",
+              "CANCELLED",
+              "INTERNAL_ERROR"
+            ]
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detail": {
+            "type": "object"
+          },
+          "message": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "retryable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "category",
+          "message",
+          "retryable"
+        ],
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "detail": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "type": "object"
+              }
+            ]
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "service": {
+            "type": "string"
+          },
+          "status": {
+            "const": "UP"
+          }
+        },
+        "required": [
+          "status",
+          "service"
+        ],
+        "type": "object"
+      },
+      "PlatformRecord": {
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "job_id"
+            ]
+          },
+          {
+            "required": [
+              "batch_id"
+            ]
+          }
+        ],
+        "properties": {
+          "algorithm_key": {
+            "enum": [
+              "cultivation",
+              "phenology",
+              "rgb_fertilization",
+              "multispectral_fertilization",
+              "satellite_fertilization"
+            ],
+            "type": "string"
+          },
+          "batch_id": {
+            "type": "string"
+          },
+          "consumer_id": {
+            "enum": [
+              "SMART_RICE",
+              "RICE_AGENT"
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "error": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finished_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "progress": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "result_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "started_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "QUEUED",
+              "RUNNING",
+              "SUCCEEDED",
+              "FAILED",
+              "CANCELLED"
+            ]
+          },
+          "trace_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "algorithm_key",
+          "status",
+          "stage",
+          "created_at",
+          "progress",
+          "error",
+          "result_ref",
+          "provenance",
+          "consumer_id",
+          "request_id",
+          "trace_id"
+        ],
+        "type": "object"
+      },
+      "PlatformResult": {
+        "additionalProperties": true,
+        "properties": {
+          "algorithm_key": {
+            "enum": [
+              "cultivation",
+              "phenology",
+              "rgb_fertilization",
+              "multispectral_fertilization",
+              "satellite_fertilization"
+            ],
+            "type": "string"
+          },
+          "artifacts": {
+            "items": {
+              "$ref": "#/components/schemas/Artifact"
+            },
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "domain_result": {
+            "type": "object"
+          },
+          "metrics": {
+            "type": "object"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "result_id": {
+            "type": "string"
+          },
+          "scientific_context": {
+            "type": "object"
+          },
+          "status": {
+            "const": "SUCCEEDED"
+          },
+          "summary": {
+            "type": "object"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "tool_contract_version": {
+            "const": "1"
+          },
+          "tool_id": {
+            "enum": [
+              "cultivation",
+              "phenology",
+              "rgb_fertilization",
+              "multispectral_fertilization",
+              "satellite_fertilization"
+            ],
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "tool_contract_version",
+          "task_id",
+          "tool_id",
+          "status",
+          "artifacts",
+          "provenance"
+        ],
+        "type": "object"
+      },
+      "Provenance": {
+        "additionalProperties": true,
+        "properties": {
+          "algorithm_key": {
+            "enum": [
+              "cultivation",
+              "phenology",
+              "rgb_fertilization",
+              "multispectral_fertilization",
+              "satellite_fertilization"
+            ],
+            "type": "string"
+          },
+          "algorithm_manifest_fingerprint": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "algorithm_version": {
+            "type": "string"
+          },
+          "completed_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "gateway_image_digest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "git_commit": {
+            "minLength": 7,
+            "type": "string"
+          },
+          "git_repository": {
+            "type": "string"
+          },
+          "input_provenance": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "origin_type": {
+            "enum": [
+              "CANONICAL_INTERNAL",
+              "EXTERNAL_BLACKBOX"
+            ]
+          },
+          "output_provenance": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "parameter_hash": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "parameter_snapshot": {
+            "type": "object"
+          },
+          "platform_release": {
+            "type": "string"
+          },
+          "runtime_image_digest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "service_id": {
+            "type": "string"
+          },
+          "tool_contract_version": {
+            "const": "1"
+          },
+          "tool_id": {
+            "enum": [
+              "cultivation",
+              "phenology",
+              "rgb_fertilization",
+              "multispectral_fertilization",
+              "satellite_fertilization"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "algorithm_key",
+          "tool_id",
+          "service_id",
+          "git_repository",
+          "git_commit",
+          "algorithm_manifest_fingerprint",
+          "tool_contract_version",
+          "platform_release",
+          "input_provenance",
+          "parameter_snapshot",
+          "parameter_hash",
+          "output_provenance"
+        ],
+        "type": "object"
+      },
+      "ProviderHealth": {
+        "required": [
+          "provider_status",
+          "cached_computation_ready",
+          "required_for_cached_computation"
+        ],
+        "type": "object"
+      },
+      "Readiness": {
+        "properties": {
+          "checks": {
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "READY",
+              "NOT_READY"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "checks"
+        ],
+        "type": "object"
+      },
+      "ResultResponse": {
+        "oneOf": [
+          {
+            "required": [
+              "job_id"
+            ]
+          },
+          {
+            "required": [
+              "batch_id"
+            ]
+          }
+        ],
+        "properties": {
+          "batch_id": {
+            "type": "string"
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "result": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PlatformResult"
+              },
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "QUEUED",
+              "RUNNING",
+              "SUCCEEDED",
+              "FAILED",
+              "CANCELLED"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "result"
+        ],
+        "type": "object"
+      },
+      "ToolRequestV1": {
+        "additionalProperties": false,
+        "properties": {
+          "client_metadata": {
+            "type": "object"
+          },
+          "context": {
+            "type": "object"
+          },
+          "execution": {
+            "additionalProperties": false,
+            "properties": {
+              "idempotency_key": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "mode": {
+                "enum": [
+                  "SYNC",
+                  "ASYNC"
+                ]
+              },
+              "priority": {
+                "enum": [
+                  "LOW",
+                  "NORMAL",
+                  "HIGH"
+                ]
+              },
+              "resource_profile": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/Asset"
+            },
+            "type": "array"
+          },
+          "parameters": {
+            "type": "object"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "tool_contract_version": {
+            "const": "1"
+          },
+          "tool_id": {
+            "enum": [
+              "cultivation",
+              "phenology",
+              "rgb_fertilization",
+              "multispectral_fertilization",
+              "satellite_fertilization"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Version": {
+        "properties": {
+          "gateway_image_digest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "git_commit": {
+            "type": "string"
+          },
+          "git_repository": {
+            "type": "string"
+          },
+          "platform_release": {
+            "type": "string"
+          },
+          "service_image_digests": {
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "services": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "tool_contract_version": {
+            "const": "1"
+          }
+        },
+        "required": [
+          "platform_release",
+          "git_repository",
+          "git_commit",
+          "gateway_image_digest",
+          "service_image_digests",
+          "tool_contract_version",
+          "services"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "ConsumerIdentity": {
+        "in": "header",
+        "name": "X-Consumer-ID",
+        "type": "apiKey"
+      },
+      "ServiceApiKey": {
+        "in": "header",
+        "name": "X-API-Key",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "description": "Stable service-to-service API shared by Smart Rice and Rice Agent. Scientific semantics reuse Unified Tool Contract V1.",
+    "title": "Rice Canonical Algorithm Platform API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/algorithms": {
+      "get": {
+        "operationId": "algorithms_algorithms_get",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/TraceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlgorithmCatalog"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid service identity"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request does not satisfy Unified Tool Contract V1"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required platform dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "ConsumerIdentity": [],
+            "ServiceApiKey": []
+          }
+        ],
+        "summary": "Canonical algorithm catalog",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/algorithms/satellite_fertilization/provider-health": {
+      "get": {
+        "description": "Report acquisition health without coupling cached-scene computation to it.",
+        "operationId": "satellite_provider_health_algorithms_satellite_fertilization_provider_health_get",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/TraceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderHealth"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid service identity"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request does not satisfy Unified Tool Contract V1"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderHealth"
+                }
+              }
+            },
+            "description": "Provider is unavailable; cached computation remains independent"
+          }
+        },
+        "security": [
+          {
+            "ConsumerIdentity": [],
+            "ServiceApiKey": []
+          }
+        ],
+        "summary": "Satellite acquisition provider health",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/algorithms/{algorithm_key}": {
+      "get": {
+        "operationId": "algorithm_manifest_algorithms__algorithm_key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "algorithm_key",
+            "required": true,
+            "schema": {
+              "title": "Algorithm Key",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/TraceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlgorithmManifest"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid service identity"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown algorithm"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request does not satisfy Unified Tool Contract V1"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required platform dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "ConsumerIdentity": [],
+            "ServiceApiKey": []
+          }
+        ],
+        "summary": "Canonical algorithm manifest",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/algorithms/{algorithm_key}/batches": {
+      "post": {
+        "operationId": "submit_batch_algorithms__algorithm_key__batches_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "algorithm_key",
+            "required": true,
+            "schema": {
+              "title": "Algorithm Key",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/TraceId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchRequestV1"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRecord"
+                }
+              }
+            },
+            "description": "Idempotent replay"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRecord"
+                }
+              }
+            },
+            "description": "Batch accepted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid service identity"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Idempotency conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request does not satisfy Unified Tool Contract V1"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required platform dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "ConsumerIdentity": [],
+            "ServiceApiKey": []
+          }
+        ],
+        "summary": "Submit a canonical batch",
+        "tags": [
+          "platform-batches"
+        ]
+      }
+    },
+    "/algorithms/{algorithm_key}/jobs": {
+      "post": {
+        "operationId": "submit_job_algorithms__algorithm_key__jobs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "algorithm_key",
+            "required": true,
+            "schema": {
+              "title": "Algorithm Key",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/TraceId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolRequestV1"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRecord"
+                }
+              }
+            },
+            "description": "Idempotent replay"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRecord"
+                }
+              }
+            },
+            "description": "Job accepted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid service identity"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Idempotency conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request does not satisfy Unified Tool Contract V1"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required platform dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "ConsumerIdentity": [],
+            "ServiceApiKey": []
+          }
+        ],
+        "summary": "Submit an algorithm job",
+        "tags": [
+          "platform-jobs"
+        ]
+      }
+    },
+    "/artifacts/{artifact_id}": {
+      "get": {
+        "operationId": "download_artifact_artifacts__artifact_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "artifact_id",
+            "required": true,
+            "schema": {
+              "title": "Artifact Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/TraceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Artifact bytes streamed without exposing internal storage URI"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid service identity"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Artifact not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request does not satisfy Unified Tool Contract V1"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required platform dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "ConsumerIdentity": [],
+            "ServiceApiKey": []
+          }
+        ],
+        "summary": "Download a governed artifact",
+        "tags": [
+          "platform-artifacts"
+        ]
+      }
+    },
+    "/batches/{batch_id}": {
+      "get": {
+        "operationId": "get_batch_batches__batch_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/TraceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRecord"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid service identity"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Batch not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request does not satisfy Unified Tool Contract V1"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required platform dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "ConsumerIdentity": [],
+            "ServiceApiKey": []
+          }
+        ],
+        "summary": "Get batch status",
+        "tags": [
+          "platform-batches"
+        ]
+      }
+    },
+    "/batches/{batch_id}/cancel": {
+      "post": {
+        "operationId": "cancel_batch_batches__batch_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/TraceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelResponse"
+                }
+              }
+            },
+            "description": "Batch was already terminal"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelResponse"
+                }
+              }
+            },
+            "description": "Cancellation accepted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid service identity"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Batch not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request does not satisfy Unified Tool Contract V1"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required platform dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "ConsumerIdentity": [],
+            "ServiceApiKey": []
+          }
+        ],
+        "summary": "Cancel a running batch",
+        "tags": [
+          "platform-batches"
+        ]
+      }
+    },
+    "/batches/{batch_id}/result": {
+      "get": {
+        "operationId": "get_batch_result_batches__batch_id__result_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/TraceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultResponse"
+                }
+              }
+            },
+            "description": "Batch is not terminal"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid service identity"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Batch not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request does not satisfy Unified Tool Contract V1"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required platform dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "ConsumerIdentity": [],
+            "ServiceApiKey": []
+          }
+        ],
+        "summary": "Get terminal batch result",
+        "tags": [
+          "platform-batches"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful response"
+          }
+        },
+        "security": [],
+        "summary": "Platform liveness",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/jobs/{job_id}": {
+      "get": {
+        "operationId": "get_job_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/TraceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRecord"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid service identity"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Job not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request does not satisfy Unified Tool Contract V1"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required platform dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "ConsumerIdentity": [],
+            "ServiceApiKey": []
+          }
+        ],
+        "summary": "Get job status",
+        "tags": [
+          "platform-jobs"
+        ]
+      }
+    },
+    "/jobs/{job_id}/cancel": {
+      "post": {
+        "operationId": "cancel_job_jobs__job_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/TraceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelResponse"
+                }
+              }
+            },
+            "description": "Job was already terminal"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelResponse"
+                }
+              }
+            },
+            "description": "Cancellation accepted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid service identity"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Job not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request does not satisfy Unified Tool Contract V1"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required platform dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "ConsumerIdentity": [],
+            "ServiceApiKey": []
+          }
+        ],
+        "summary": "Cancel a running job",
+        "tags": [
+          "platform-jobs"
+        ]
+      }
+    },
+    "/jobs/{job_id}/result": {
+      "get": {
+        "operationId": "get_job_result_jobs__job_id__result_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/TraceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultResponse"
+                }
+              }
+            },
+            "description": "Job is not terminal"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid service identity"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Job not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request does not satisfy Unified Tool Contract V1"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required platform dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "ConsumerIdentity": [],
+            "ServiceApiKey": []
+          }
+        ],
+        "summary": "Get terminal job result",
+        "tags": [
+          "platform-jobs"
+        ]
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "metrics_metrics_get",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "$ref": "#/components/parameters/TraceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Prometheus text exposition"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid service identity"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request does not satisfy Unified Tool Contract V1"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Required platform dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "ConsumerIdentity": [],
+            "ServiceApiKey": []
+          }
+        ],
+        "summary": "Minimal Prometheus metrics",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/ready": {
+      "get": {
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                }
+              }
+            },
+            "description": "Platform is not ready"
+          }
+        },
+        "security": [],
+        "summary": "Platform readiness",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/version": {
+      "get": {
+        "operationId": "version_version_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            },
+            "description": "Successful response"
+          }
+        },
+        "security": [],
+        "summary": "Platform release identity",
+        "tags": [
+          "platform"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Discovery, health and observability",
+      "name": "platform"
+    },
+    {
+      "description": "Durable canonical jobs",
+      "name": "platform-jobs"
+    },
+    {
+      "description": "Durable canonical batches",
+      "name": "platform-batches"
+    },
+    {
+      "description": "Governed artifact downloads",
+      "name": "platform-artifacts"
+    }
+  ]
+}

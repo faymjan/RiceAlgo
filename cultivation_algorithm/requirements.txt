@@ -1,0 +1,13 @@
+fastapi==0.118.0
+uvicorn==0.23.0
+pydantic==2.10.6
+requests>=2.32.4
+reportlab>=4.0.0
+python-multipart>=0.0.18
+redis>=5.0.0
+
+# FastAPI runtime/test dependencies that are imported directly in this repo
+starlette==0.48.0
+httpx>=0.24.0
+
+pytest==7.4.2

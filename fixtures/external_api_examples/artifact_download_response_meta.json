@@ -1,0 +1,20 @@
+{
+  "_comment": "This file shows what artifact metadata looks like EXTERNALLY (storage_uri is NEVER included). The actual download endpoint streams file bytes directly.",
+  "artifact_id": "3f7a2b1c-4e5d-6f7a-8b9c-0d1e2f3a4b5c",
+  "job_id": "1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+  "algorithm_key": "rice_cultivation_plan",
+  "artifact_type": "report_pdf",
+  "file_name": "cultivation_plan_20260606.pdf",
+  "mime_type": "application/pdf",
+  "size_bytes": 524288,
+  "is_primary": true,
+  "public_download_path": "/api/external/algorithm-artifacts/3f7a2b1c-4e5d-6f7a-8b9c-0d1e2f3a4b5c/download",
+  "_response_headers_on_download": {
+    "Content-Type": "application/pdf",
+    "Content-Disposition": "attachment; filename=\"cultivation_plan_20260606.pdf\"",
+    "Content-Length": "524288",
+    "X-Artifact-Id": "3f7a2b1c-4e5d-6f7a-8b9c-0d1e2f3a4b5c",
+    "X-Algorithm-Key": "rice_cultivation_plan",
+    "_note": "storage_uri is intentionally absent from all response headers and body"
+  }
+}

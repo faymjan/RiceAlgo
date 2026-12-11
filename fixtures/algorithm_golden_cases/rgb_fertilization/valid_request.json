@@ -1,0 +1,24 @@
+{
+  "method": "multipart/form-data",
+  "endpoint": "/api/start-prescription",
+  "files": {"image": {"asset_manifest": "asset_manifest.json"}},
+  "fields": {
+    "fertilizer_type": "urea",
+    "nitrogen_percent": 46.0,
+    "levels": 3,
+    "classification_mode": "equal",
+    "Ns": 100.0,
+    "DAT": 45,
+    "x_mode": "r-b",
+    "pnc_scale": 10.0,
+    "veg_index_mode": "exg",
+    "crop_variety": "general",
+    "boundary_mode": "auto"
+  },
+  "input_sha256": "9cd887ae181e8fa9d7238bc2b89a5fb0e1cf2f5505a59518ef7a284b59708be6",
+  "aoi_required": false,
+  "aoi_submitted": false,
+  "aoi_source": "NOT_SUBMITTED",
+  "processing_boundary_source": "AUTO_RGB_VALID_MASK_AND_EXG_CROP_MASK",
+  "is_manual_field_boundary": false
+}

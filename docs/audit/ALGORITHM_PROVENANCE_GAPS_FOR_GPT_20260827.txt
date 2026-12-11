@@ -1,0 +1,70 @@
+RICE-ALGORITHMS EXTERNAL PROVENANCE GAPS — 2026-08-27
+Frozen source: fbe5da0f744d1ceebbbfc95a8d25e6b9911c0372
+
+P0 SEARCH PRIORITY
+
+1. RGB AGB regression
+   Exact formula: AGB = 705.61*x^2 - 3450.2*x + 1364.8; x=(normalized red-normalized blue).
+   Code interpretation: AGB kg/ha, then /1000 to t/ha.
+   Cross-code conflict: disabled M3M helper treats the same coefficients as g/m2 and multiplies by 0.01 to t/ha.
+   Need: original calibration paper/report, crop, cultivar, growth stage, camera/sensor, x definition, output unit, sample size, validation metrics.
+   Search keywords: rice RGB AGB normalized red blue 705.61 3450.2 1364.8 biomass.
+
+2. RGB PNC regression and scale
+   Exact formula: PNC_model = 0.447*index^2 - 0.0954*index + 0.1401; runtime multiplies by pnc_scale=10 before NNI.
+   Index may be ExG or VARI despite one coefficient set.
+   Need: original calibration source, whether output is %, fraction, g/kg, crop/stage/sensor; evidence that one regression is valid for both ExG and VARI.
+   Search keywords: rice RGB plant nitrogen concentration ExG VARI 0.447 0.0954 0.1401.
+
+3. RGB N recommendation equation
+   General: Nr = Ns + (9.82*DAT - 82.39)*(1-NNI).
+   Indica: Nr = Ns + (10.5*DAT - 85)*(1-NNI).
+   Japonica: Nr = Ns + (8.9*DAT - 75)*(1-NNI).
+   Need: original NFOA/NNI source, exact units, DAT origin, application window, varieties/region and boundary rules.
+   Search keywords: rice NFOA NNI DAT nitrogen recommendation 9.82 82.39 10.5 85 8.9 75.
+
+4. M3M NDRE-to-response calibration
+   Rules: crop OSAVI >0.2 (fallback >0.1), NDRE winsor 1/99%, reference 95%, SI=NDRE/ref,
+   adjustment=1.5*diff when diff<0 else 2.0*diff, clip +/-0.4.
+   Need: rice-specific calibration for DJI M3M bands, stage/cultivar/region and validation.
+   Search keywords: DJI Mavic 3 Multispectral rice NDRE nitrogen sufficiency index variable rate fertilizer.
+
+5. Satellite rice response model
+   Rules: primary=NDRE*clip(NDVI/guard,0,1); reference percentile windows 86-96 or 88-97;
+   m=1+k_stage*gain*(1-SI); stage k/L/U/gain tables; crop thresholds.
+   Need: source or field-calibration protocol for every agronomic/model parameter; Jiangsu/Shanghai applicability.
+   Search keywords: Sentinel-2 rice nitrogen fertilizer optimization NDRE sufficiency index reference strip variable rate NFOA.
+
+P1 SEARCH PRIORITY
+
+6. NDRE original/authoritative definition
+   Formula: (NIR-red edge)/(NIR+red edge).
+   Likely citation: Barnes et al. 2000 conference proceedings, but exact title, proceedings, pages and stable identifier remain unverified.
+
+7. CIred-edge original definition
+   Formula: NIR/red-edge - 1.
+   Likely citation: Gitelson, Gritz & Merzlyak (2003), but exact paper/equation/application domain must be verified from the primary source.
+
+8. RGB crop-mask threshold
+   Rule: 2*g-r-b > 0.05 on chromatic RGB.
+   Need: evidence this threshold transfers from weed/background segmentation to rice canopy and current cameras/illumination, or classify as project calibration.
+
+9. M3M Ns defaults and stage bounds
+   Ns is kg N/ha and is converted to product mass by nutrient fraction. Need the agronomic recommendation source by crop/stage/region and whether Ns means planned total N, remaining topdress N or current-stage target N.
+
+10. Satellite R_product defaults
+    R_product is kg fertilizer product/mu. Need product identity/grade, region/stage/crop scope, whether it is a user plan or recommended agronomic default.
+
+11. Spatial/engineering parameters (do not force agricultural citations)
+    RGB 0.5 m stride; M3M resize 1/4, Gaussian sigma 1.5, three zones; Satellite smoothing kernel/sigma,
+    quantization thresholds, rank-correlation guard 0.98. Seek design records/validation only; classify as engineering if none.
+
+ALREADY VERIFIED PRIMARY/OFFICIAL SOURCES
+
+- Woebbecke et al. 1995, ExG 2g-r-b, DOI 10.13031/2013.27838. Scope: weed/nonplant discrimination, not rice AGB/PNC.
+- Gitelson et al. 2002, VARI, DOI 10.1016/S0034-4257(01)00289-9. Scope: wheat/corn vegetation fraction, not rice PNC.
+- Fu et al. 2023, japonica-rice Nc=3.57*W^-0.31, DOI 10.34133/plantphenomics.0036. Scope: ten years, seven Jiangsu sites, japonica cultivars.
+- Tucker 1979, normalized difference/ratio vegetation indices, DOI 10.1016/0034-4257(79)90013-0.
+- Rondeaux, Steven & Baret 1996, OSAVI, DOI 10.1016/0034-4257(95)00186-7.
+- Copernicus Sentinel-2 product specification: L2A_SR=(DN+BOA_ADD_OFFSET)/QUANTIFICATION_VALUE; PB04.00 onward.
+- Element 84 Earth Search README: use each asset's raster:bands scale and nonzero offset.

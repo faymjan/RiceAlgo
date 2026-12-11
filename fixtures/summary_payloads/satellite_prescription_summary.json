@@ -1,0 +1,48 @@
+{
+  "_schema_version": "1.0",
+  "_note": "Reference fixture for P1-29C ingestion contract. Fields match make_summary_json() output exactly. Do NOT auto-apply to business records without human review.",
+  "algorithm_key": "satellite_fertilizer_prescription",
+  "algorithm_version": "0.1.0",
+  "job_id": "3f7a2b14-0000-4000-a000-000000000004",
+  "external_task_id": "task_20260101_sat012",
+  "result_type": "satellite_prescription",
+  "output_mode": "quantitative",
+  "scope": {
+    "output_mode": "quantitative"
+  },
+  "summary": {
+    "output_dir": "/data/tasks/task_20260101_sat012",
+    "index_type": "NDRE",
+    "mode": "quantitative",
+    "covered_area_mu": 128.0,
+    "satellite_source": "Sentinel-2"
+  },
+  "numeric_result_allowed": false,
+  "review_required": true,
+  "confidence_level": "low",
+  "blocked_actions": [
+    "apply_fertilizer_directly",
+    "create_fertilizer_record_directly"
+  ],
+  "limitations": [
+    "卫星处方图依赖云量、影像质量，结果置信度受场景影响",
+    "定量模式结果仍需农艺师审核确认",
+    "处方图不是已执行施肥行为，不得写入农事记录"
+  ],
+  "artifacts": [
+    {
+      "type": "prescription_tif",
+      "file_name": "RX_task_20260101_sat012.tif",
+      "public_download_path": "/api/download/task_20260101_sat012/RX_task_20260101_sat012.tif",
+      "mime_type": "image/tiff",
+      "is_primary": true
+    },
+    {
+      "type": "prescription_zip",
+      "file_name": "RX_task_20260101_sat012_prescription.zip",
+      "public_download_path": "/api/download/task_20260101_sat012/RX_task_20260101_sat012_prescription.zip",
+      "mime_type": "application/zip",
+      "is_primary": false
+    }
+  ]
+}

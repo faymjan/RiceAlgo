@@ -1,0 +1,48 @@
+{
+  "_schema_version": "1.0",
+  "_note": "Reference fixture for P1-29C ingestion contract. Fields match make_summary_json() output exactly. Do NOT auto-apply to business records without human review.",
+  "algorithm_key": "rice_cultivation_plan",
+  "algorithm_version": "0.1.0",
+  "job_id": "3f7a2b14-0000-4000-a000-000000000001",
+  "external_task_id": "task_20260101_abc123",
+  "result_type": "cultivation_plan",
+  "output_mode": null,
+  "scope": {},
+  "summary": {
+    "report_id": "20260101_abc123",
+    "plan": {
+      "variety": "松两优737",
+      "sowing_date": "2026-04-15",
+      "transplant_date": "2026-05-10",
+      "harvest_date": "2026-09-20"
+    }
+  },
+  "numeric_result_allowed": false,
+  "review_required": true,
+  "confidence_level": "medium",
+  "blocked_actions": [
+    "apply_fertilizer_directly",
+    "create_farm_operation_record_directly"
+  ],
+  "limitations": [
+    "栽培方案为建议报告，不代表已执行农事记录",
+    "需结合实际田间情况和专家审核后方可执行",
+    "不能直接作为施肥记录写入业务系统"
+  ],
+  "artifacts": [
+    {
+      "type": "report_pdf",
+      "file_name": "result_plan.pdf",
+      "public_download_path": "/api/download/pdf/20260101_abc123",
+      "mime_type": "application/pdf",
+      "is_primary": true
+    },
+    {
+      "type": "result_json",
+      "file_name": "result.json",
+      "public_download_path": "/api/download/json/20260101_abc123",
+      "mime_type": "application/json",
+      "is_primary": false
+    }
+  ]
+}

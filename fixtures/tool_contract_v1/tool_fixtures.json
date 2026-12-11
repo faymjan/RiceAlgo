@@ -1,0 +1,77 @@
+{
+  "cultivation": {
+    "minimal_valid_request": {"tool_id": "cultivation", "parameters": {}, "execution": {"mode": "ASYNC"}},
+    "representative_request": {
+      "request_id": "fixture-cultivation-1",
+      "tool_id": "cultivation",
+      "context": {"farm_id": "farm-1", "field_id": "field-1", "season_id": "2026"},
+      "inputs": [{"asset_id": "agronomy-1", "asset_type": "STRUCTURED_AGRONOMIC_INPUT", "reference": {"source": "user"}}],
+      "parameters": {"base_info": {"variety": "南粳46", "planting_mode": "transplanting"}, "weather": {"provider": "visual_crossing"}},
+      "execution": {"mode": "ASYNC", "priority": "NORMAL", "resource_profile": "DEFAULT"},
+      "client_metadata": {"caller": "contract-test"}
+    },
+    "invalid_request": {"tool_id": "cultivation", "parameters": {}, "execution": {"mode": "SYNC"}},
+    "result_fixture": {"domain_result": {"plan": {"stages": []}}, "summary": {"title": "水稻栽培方案", "short_summary": "fixture"}},
+    "error_fixture": {"category": "INVALID_INPUT", "message": "缺少栽培基础信息"}
+  },
+  "phenology": {
+    "minimal_valid_request": {"tool_id": "phenology", "parameters": {}, "execution": {"mode": "SYNC"}},
+    "representative_request": {
+      "request_id": "fixture-phenology-1",
+      "tool_id": "phenology",
+      "context": {"season_id": "2026"},
+      "inputs": [],
+      "parameters": {"weather": {"dates": ["2026-06-01"], "tmax": [29.0], "tmin": [21.0]}, "dates": {"sowing_date": "2026-06-01", "transplanting_date": null}, "variety_params": {"params": [2, 31.3, 30, 15, 0.5, 60, 35, 5, 1, 0, 0]}, "metadata": {"parameter_status": "needs_parameter_confirmation"}},
+      "execution": {"mode": "SYNC", "priority": "NORMAL", "resource_profile": "DEFAULT"},
+      "client_metadata": {"caller": "contract-test"}
+    },
+    "invalid_request": {"tool_id": "phenology", "parameters": {}, "execution": {"mode": "BATCH"}},
+    "result_fixture": {"domain_result": {"phenology_dates": {"sowing": "2026-06-01"}}, "summary": {"title": "水稻生育期预测", "short_summary": "fixture"}},
+    "error_fixture": {"category": "SCIENTIFIC_PRECONDITION_FAILED", "message": "品种参数需确认"}
+  },
+  "rgb_fertilization": {
+    "minimal_valid_request": {"tool_id": "rgb_fertilization", "parameters": {}, "execution": {"mode": "ASYNC"}},
+    "representative_request": {
+      "request_id": "fixture-rgb-1",
+      "tool_id": "rgb_fertilization",
+      "context": {"field_id": "field-1", "observation_date": "2026-08-28"},
+      "inputs": [{"asset_id": "rgb-1", "asset_type": "UAV_RGB_ORTHOMOSAIC", "reference": "asset://rgb-1", "crs": "EPSG:32650", "checksum": "sha256:fixture"}],
+      "parameters": {"Ns": 100, "DAT": 30, "levels": 3, "dose_control_mode": "AUTO"},
+      "execution": {"mode": "ASYNC", "priority": "NORMAL", "resource_profile": "DEFAULT"},
+      "client_metadata": {"caller": "contract-test"}
+    },
+    "invalid_request": {"tool_id": "rgb_fertilization", "inputs": [{"asset_type": "UNKNOWN"}], "parameters": {}, "execution": {"mode": "ASYNC"}},
+    "result_fixture": {"domain_result": {"levels": 3}, "summary": {"title": "RGB 施肥处方", "short_summary": "fixture"}},
+    "error_fixture": {"category": "TEMP_STORAGE_INSUFFICIENT", "message": "临时磁盘空间不足"}
+  },
+  "multispectral_fertilization": {
+    "minimal_valid_request": {"tool_id": "multispectral_fertilization", "parameters": {}, "execution": {"mode": "ASYNC"}},
+    "representative_request": {
+      "request_id": "fixture-m3m-1",
+      "tool_id": "multispectral_fertilization",
+      "context": {"field_id": "field-1", "observation_date": "2026-08-28"},
+      "inputs": [{"asset_id": "m3m-1", "asset_type": "UAV_MULTISPECTRAL_ORTHOMOSAIC", "reference": "asset://m3m-1", "bands": ["R", "G", "RE", "NIR"], "checksum": "sha256:fixture"}],
+      "parameters": {"Ns": 100, "DAT": 30, "levels": 3, "dose_control_mode": "AUTO"},
+      "execution": {"mode": "ASYNC", "priority": "NORMAL", "resource_profile": "DEFAULT"},
+      "client_metadata": {"caller": "contract-test"}
+    },
+    "invalid_request": {"tool_id": "m3m", "parameters": {}, "execution": {"mode": "SYNC"}},
+    "result_fixture": {"domain_result": {"levels": 3, "diagnostic_status": "UNVERIFIED_ISOLATED"}, "summary": {"title": "多光谱施肥处方", "short_summary": "fixture"}},
+    "error_fixture": {"category": "MEMORY_LIMIT", "message": "内存门禁拒绝任务"}
+  },
+  "satellite_fertilization": {
+    "minimal_valid_request": {"tool_id": "satellite_fertilization", "parameters": {}, "execution": {"mode": "SYNC"}},
+    "representative_request": {
+      "request_id": "fixture-satellite-1",
+      "tool_id": "satellite_fertilization",
+      "context": {"field_id": "field-1", "observation_date": "2026-08-28"},
+      "inputs": [{"asset_id": "sat-1", "asset_type": "SATELLITE_SCENE", "reference": "asset://sat-1", "source": "Sentinel-2", "checksum": "sha256:fixture"}],
+      "parameters": {"baseline_mode": "nitrogen_target", "Ns": 100, "crop_type": "rice"},
+      "execution": {"mode": "SYNC", "priority": "NORMAL", "resource_profile": "DEFAULT"},
+      "client_metadata": {"caller": "contract-test"}
+    },
+    "invalid_request": {"tool_id": "satellite_fertilization", "parameters": {}, "execution": {"mode": "BATCH"}},
+    "result_fixture": {"domain_result": {"mode": "quantitative"}, "summary": {"title": "卫星施肥处方", "short_summary": "fixture"}},
+    "error_fixture": {"category": "SCIENTIFIC_PRECONDITION_FAILED", "message": "场景不满足定量处方条件"}
+  }
+}

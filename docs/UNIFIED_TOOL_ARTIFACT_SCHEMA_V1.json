@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rice.vin/schemas/unified-tool-artifact-v1.json",
+  "title": "Rice Unified Tool Artifact V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["artifact_id", "artifact_type", "name", "mime_type", "role", "created_at", "validity"],
+  "properties": {
+    "artifact_id": {"type": "string", "minLength": 1},
+    "artifact_type": {"enum": ["PRESCRIPTION_GEOTIFF", "DJI_PRESCRIPTION", "VECTOR_GEOJSON", "REPORT_JSON", "REPORT_PDF", "PREVIEW_IMAGE", "TABLE", "TRACE"]},
+    "name": {"type": "string", "minLength": 1},
+    "mime_type": {"type": "string", "minLength": 1},
+    "reference": {"type": ["string", "null"]},
+    "checksum": {"type": ["string", "null"]},
+    "size_bytes": {"type": ["integer", "null"], "minimum": 0},
+    "crs": {"type": ["string", "null"]},
+    "bounds": {"type": ["array", "object", "null"]},
+    "unit": {"type": ["string", "null"]},
+    "role": {"enum": ["PRIMARY_RESULT", "MACHINE_EXECUTION", "PREVIEW", "EVIDENCE", "DIAGNOSTIC", "REPORT"]},
+    "created_at": {"type": "string", "format": "date-time"},
+    "validity": {"enum": ["VALID", "INVALIDATED", "PARTIAL", "QUARANTINED"]},
+    "task_id": {"type": ["string", "null"]}
+  }
+}

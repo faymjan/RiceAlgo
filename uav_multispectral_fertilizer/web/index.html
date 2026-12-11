@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>水稻多光谱追肥调控平台</title>
+
+    <!-- Page Icon / Favicon -->
+    <!-- web/index.html 位于 /web 下，因此用 ../resources/icon/rice.png 回到项目根目录再进入 resources -->
+    <link rel="icon" type="image/png" href="../resources/icon/rice.png">
+    <link rel="apple-touch-icon" href="../resources/icon/rice.png">
+
+    <link rel="stylesheet" href="https://cdn.staticfile.net/leaflet/1.9.4/leaflet.min.css" />
+    <script src="https://cdn.staticfile.net/leaflet/1.9.4/leaflet.min.js"></script>
+
+    <style>
+        :root { --primary: #409EFF; --bg: #f5f7fa; --text: #303133; --border: #e4e7ed; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+
+        /* 沉浸式全屏布局 */
+        .container {
+            display: flex;
+            gap: 20px;
+            width: 100%; /* 核心修改：去掉 max-width，让其自动撑满 body 剩下的空间 */
+            margin: 0 auto;
+            height: calc(100vh - 40px);
+        }
+        .panel { background: #fff; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); padding: 20px; display: flex; flex-direction: column; }
+        .left-panel {
+            flex: 0 0 380px;
+            overflow-y: auto;
+        }
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            /* 避免 resultView 内容增长时“压住/覆盖”其它区域，改为面板内滚动 */
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        h2 { font-size: 18px; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid var(--border); color: var(--primary);}
+
+        .form-group { margin-bottom: 15px; background: #fafafa; padding: 10px; border-radius: 6px; border: 1px solid #eee; }
+        label { display: block; font-size: 13px; color: #606266; margin-bottom: 8px; font-weight: bold; }
+        input[type="text"], input[type="number"], input[type="file"], select { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 14px;}
+        button { background: var(--primary); color: #fff; border: none; padding: 12px 20px; border-radius: 4px; cursor: pointer; font-size: 15px; width: 100%; font-weight: bold; margin-top: 10px; transition: 0.3s;}
+        button:hover { background: #66b1ff; }
+        button:disabled { background: #a0cfff; cursor: not-allowed; }
+
+        .dose-control-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            cursor: pointer;
+            color: #303133;
+        }
+        .dose-control-toggle input {
+            width: auto;
+            accent-color: var(--primary);
+        }
+        .dose-control-hint {
+            margin-top: 8px;
+            color: #606266;
+            font-size: 12px;
+            line-height: 1.55;
+        }
+        .dose-range-fields {
+            display: none;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #e4e7ed;
+        }
+        .dose-range-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .dose-range-grid label {
+            line-height: 1.4;
+        }
+        .baseline-product-rate-row { grid-template-columns: minmax(0, 1fr) minmax(128px, 0.8fr); }
+        .baseline-product-unit-hint { margin-top: 5px; }
+        .dose-range-warning,
+        .dose-range-error {
+            margin-top: 10px;
+            padding: 8px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+        .dose-range-warning {
+            color: #9a6700;
+            background: #fff7e6;
+            border: 1px solid #ffd591;
+        }
+        .dose-range-error {
+            display: none;
+            color: #c45656;
+            background: #fef0f0;
+            border: 1px solid #fbc4c4;
+        }
+        .dose-range-restore {
+            width: auto;
+            padding: 7px 12px;
+            margin-top: 10px;
+            color: #409EFF;
+            background: #ecf5ff;
+            border: 1px solid #b3d8ff;
+            font-size: 12px;
+        }
+        .dose-range-restore:hover {
+            color: #fff;
+            background: #409EFF;
+        }
+
+        .dose-control-result {
+            display: none;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            border: 1px solid #d9ecff;
+            border-radius: 8px;
+            background: #f4f9ff;
+            font-size: 13px;
+            line-height: 1.65;
+        }
+        .dose-control-result .result-title {
+            color: #409EFF;
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+        .dose-control-result .result-note {
+            color: #9a6700;
+            margin-top: 3px;
+        }
+        .machine-dose-unit-hint {
+            color: #606266;
+            font-size: 11px;
+            line-height: 1.35;
+            white-space: normal;
+        }
+
+        /* 终端与进度条 */
+        .terminal { background: #1e1e1e; border-radius: 6px; flex: 1; display: flex; flex-direction: column; overflow: hidden; font-family: 'Consolas', monospace; font-size: 13px; min-height: 200px; }
+        .term-header { background: #333; padding: 5px 10px; display: flex; gap: 6px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
+        .term-body { padding: 10px; overflow-y: auto; flex: 1; color: #a9b7c6; line-height: 1.6; }
+        .log-time { color: #629755; margin-right: 8px; }
+        .log-msg { color: #cc7832; }
+        .progress-wrapper { margin-top: 15px; }
+        .progress-bar-bg { background: #ebeef5; border-radius: 100px; height: 12px; overflow: hidden; }
+        .progress-bar { background: #67c23a; height: 100%; width: 0%; transition: width 0.3s ease; }
+        .status-text { display: flex; justify-content: space-between; font-size: 12px; color: #909399; margin-top: 5px; }
+
+        .page-status,
+        .result-status {
+            display: none;
+            margin-bottom: 10px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #b3d8ff;
+            background: #ecf5ff;
+            color: #245b8f;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .page-status.is-warning,
+        .result-status.is-warning {
+            border-color: #f5c6cb;
+            background: #fef0f0;
+            color: #c45656;
+        }
+
+        /* 结果区域：上部滚动（地图+控制），底部固定下载栏 */
+        #resultView {
+            display: none;
+            height: 100%;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 0;
+        }
+
+        /* 独立控制条：与地图完全分离，固定展示（不随地图滚动） */
+        .control-bar {
+            flex: 0 0 auto;
+            background: #fff;
+            border: 1px solid #ebeef5;
+            border-radius: 10px;
+            padding: 12px;
+        }
+
+        /* 上部可滚动区：承载地图 + 控制面板 */
+        .result-scroll {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-bottom: 8px;
+        }
+
+        /* 底部固定下载栏：永远可见，不参与上部滚动 */
+        .download-bar {
+            flex: 0 0 auto;
+            background: #fff;
+            border: 1px solid #ebeef5;
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            gap: 10px;
+            overflow-x: visible;
+            overflow-y: visible; /* 允许“更多”下拉浮层显示，不被裁剪 */
+            scrollbar-gutter: stable;
+            -webkit-overflow-scrolling: touch;
+            position: relative;
+        }
+
+        /* 结果区上半部分：标题/状态 + 地图（可伸缩区，保证下载区永远在下方） */
+        .map-section {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0; /* 关键：允许内部 #map 收缩，否则会把下载区“挤出/叠层” */
+        }
+
+        /* 结果页的下半部分：控制区与下载区（固定内容区，清晰分隔） */
+        .my-pro-control-panel {
+            flex: 0 0 auto;
+            background: transparent;
+            border: none;
+            border-radius: 0;
+        }
+
+        /* 下载按钮容器：放在 download-bar 内 */
+        .download-links {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 10px;
+            align-items: center;
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: visible; /* 下拉菜单向上弹出，需要可见 */
+            white-space: nowrap;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* “更多”折叠菜单（更干净的工具条形态） */
+        .more-menu {
+            position: relative;
+            display: inline-flex;
+            flex: 0 0 auto;
+        }
+        .more-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 34px;
+            min-width: 40px;
+            padding: 0 10px;
+            border-radius: 8px;
+            border: 1px solid #dcdfe6;
+            background: #fff;
+            color: #303133;
+            cursor: pointer;
+            user-select: none;
+        }
+        .more-btn:hover {
+            border-color: #409EFF;
+            color: #409EFF;
+        }
+        .more-dropdown {
+            position: absolute;
+            right: 0;
+            bottom: calc(100% + 8px);
+            min-width: 220px;
+            max-width: 320px;
+            background: rgba(255, 255, 255, 0.98);
+            border: 1px solid #ebeef5;
+            border-radius: 10px;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+            padding: 8px;
+            display: none;
+            z-index: 2000;
+        }
+        .more-dropdown.open {
+            display: block;
+        }
+        .more-dropdown a {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 10px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #303133;
+            border: 1px solid transparent;
+        }
+        .more-dropdown a:hover {
+            background: #ecf5ff;
+            border-color: #b3d8ff;
+        }
+        .more-dropdown .tag {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 999px;
+            color: #409EFF;
+            background: rgba(64,158,255,0.12);
+            white-space: nowrap;
+        }
+
+        /* 更干净：默认隐藏滚动条（仍可滚动） */
+        .download-bar,
+        .download-links {
+            scrollbar-width: none; /* Firefox */
+        }
+        .download-bar::-webkit-scrollbar,
+        .download-links::-webkit-scrollbar {
+            display: none; /* Chromium/Safari */
+        }
+
+        /* 左右渐隐提示（不占空间、比滚动条更干净） */
+        .download-bar::before,
+        .download-bar::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 22px;
+            pointer-events: none;
+            opacity: 0.9;
+        }
+        .download-bar::before {
+            left: 0;
+            background: linear-gradient(to right, rgba(255,255,255,0.98), rgba(255,255,255,0));
+        }
+        .download-bar::after {
+            right: 0;
+            background: linear-gradient(to left, rgba(255,255,255,0.98), rgba(255,255,255,0));
+        }
+
+        /* 按钮更轻量：减少高度与内边距，看起来更“工具条” */
+        .download-btn {
+            padding: 8px 12px;
+            font-size: 12px;
+            border-radius: 8px;
+        }
+
+
+        /*
+           Leaflet 的 tile/overlay pane 会创建自己的层叠上下文。
+           某些浏览器/布局下，绝对定位的图例可能被图层盖住或被 #map 裁剪。
+           这里：
+           - 保持 position: relative 作为定位参考
+           - 通过更高的 z-index 保证图例/attribution 位于地图图层之上
+        */
+        #map {
+            flex: 1 1 auto;
+            /* 允许作为 flex 子项正确收缩，避免把下面下载区顶出/覆盖 */
+            min-block-size: 0;
+            /*
+               原先固定 500px 在低高度视口容易把下方区域挤变形。
+               用 clamp 让其在不同高度下更稳：最小 360px，理想 55vh，最大不超过 560px。
+            */
+            min-height: clamp(360px, 55vh, 560px);
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            background: #e5e3df;
+            z-index: 1;
+            position: relative;
+            overflow: hidden;
+            /*
+               为右下角 attribution + 吸底下载栏预留安全区：
+               - 24px：attribution 自身呼吸空间
+               - var(--download-bar-height)：吸底下载区高度
+            */
+            padding-bottom: 24px;
+        }
+
+        /* 将 Leaflet attribution 固定在地图容器最右下角（而不是跑到面板/下载区上） */
+        #map .leaflet-control-attribution {
+            position: absolute;
+            right: 6px;
+            bottom: 6px;
+            margin: 0;
+            z-index: 2600;
+            border-radius: 6px;
+            padding: 2px 6px;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(228, 231, 237, 0.9);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+            max-width: calc(100% - 12px);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .map-layer-switcher {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            z-index: 1001;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.92);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+            backdrop-filter: blur(4px);
+            color: #303133;
+        }
+        .map-layer-switcher label {
+            margin: 0;
+            font-size: 12px;
+            font-weight: 600;
+            color: #303133;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        .map-layer-switcher input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+            accent-color: #409EFF;
+        }
+        .map-layer-switcher .hint {
+            font-size: 11px;
+            color: #606266;
+            white-space: nowrap;
+        }
+        /* === 优化后的动态分级图例 === */
+        .map-legend {
+            position: absolute;
+            left: 15px;
+            bottom: 25px;
+            z-index: 2600;
+            background: rgba(255, 255, 255, 0.95);
+            color: #303133;
+            padding: 12px 15px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 13px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            backdrop-filter: blur(4px);
+            border: 1px solid #e4e7ed;
+        }
+        .legend-title {
+            font-weight: bold;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: #409EFF;
+            border-bottom: 1px solid #ebeef5;
+            padding-bottom: 6px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .legend-color {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            border: 1px solid #c0c4cc;
+        }
+        .my-pro-control-panel {
+            background: #fff;
+            border: 1px solid #e4e7ed;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            align-items: end;
+        }
+        .my-pro-control-panel .panel-intro {
+            display: flex;
+            flex-direction: column;
+            justify-content: end;
+            gap: 4px;
+        }
+        .my-pro-control-panel .panel-field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .my-pro-control-panel .panel-field input[type="text"] {
+            width: 100%;
+            min-width: 0;
+            background: #fff;
+        }
+        .my-pro-control-panel .panel-action {
+            display: flex;
+            align-items: end;
+        }
+        .my-pro-control-panel .panel-action button {
+            width: 100%;
+            margin-top: 0;
+            white-space: nowrap;
+            padding: 10px 16px;
+        }
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .preset-buttons button {
+            flex: 1;
+            white-space: nowrap;
+        }
+        .download-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 14px;
+        }
+        .download-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 14px;
+            border-radius: 8px;
+            background: #ecf5ff;
+            color: #409EFF;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            border: 1px solid #b3d8ff;
+            transition: all 0.2s ease;
+        }
+        .download-btn:hover {
+            background: #409EFF;
+            color: #fff;
+            border-color: #409EFF;
+        }
+        .download-btn.primary {
+            background: #67c23a;
+            border-color: #67c23a;
+            color: #fff;
+        }
+        .download-btn.primary:hover {
+            background: #85ce61;
+            border-color: #85ce61;
+        }
+
+        /* 针对超大宽屏 (如 2K/4K 显示器) 的优化 */
+        @media (min-width: 1600px) {
+            .container {
+                width: 96%; /* 在超大屏幕下，左右稍微留 2% 的呼吸空间，比完全贴边更好看 */
+            }
+            .left-panel {
+                flex: 0 0 420px; /* 屏幕极大时，左侧表单栏稍微加宽一点，避免显得过于瘦弱 */
+            }
+        }
+
+        /* 针对笔记本小屏幕/平板的优化 (上下分栏布局) */
+        @media (max-width: 1100px) {
+            body { padding: 10px; }
+            .container {
+                flex-direction: column;
+                height: auto;
+            }
+            .left-panel {
+                flex: none;
+                width: 100%;
+                height: auto;
+            }
+            .right-panel {
+                min-height: 700px; /* 小屏幕下给地图足够的高度 */
+            }
+            #map {
+                min-height: 520px;
+                padding-bottom: 28px;
+            }
+            #map .leaflet-control-attribution {
+                right: 6px;
+                bottom: 6px;
+                font-size: 11px;
+            }
+            .map-legend {
+                left: 10px;
+                bottom: 18px;
+            }
+
+            /* 小屏下下载区允许换行，避免横向滚动过长影响操作 */
+            .download-bar {
+                flex-wrap: wrap;
+                overflow-x: visible;
+            }
+            .download-links {
+                flex-wrap: wrap;
+                white-space: normal;
+                overflow-x: visible;
+            }
+
+            .download-bar::before,
+            .download-bar::after {
+                display: none;
+            }
+
+            .download-bar,
+            .download-links {
+                scrollbar-width: auto;
+            }
+            .download-bar::-webkit-scrollbar,
+            .download-links::-webkit-scrollbar {
+                display: initial;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="panel left-panel">
+        <h2>🌾 处方生成引擎</h2>
+        <div id="pageStatus" class="page-status"></div>
+        <form id="uploadForm">
+            <div class="form-group" style="background: #ecf5ff; border-color: #b3d8ff;">
+                <label>影像数据接入模式</label>
+                <select id="uploadMode" onchange="toggleUploadMode()">
+                    <option value="single">合成好的多波段影像 (1个 TIF)</option>
+                    <option value="multi">散装单波段影像 (4-5个 TIF)</option>
+                </select>
+            </div>
+
+            <div id="singleModeArea" class="form-group">
+                <label>多光谱影像 (.tif)</label>
+                <input type="file" id="image" accept=".tif,.tiff">
+            </div>
+
+            <div id="multiModeArea" style="display: none; background: #fff; padding: 10px; border: 1px dashed #ccc; border-radius: 4px; margin-bottom: 15px;">
+                <div style="font-size: 11px; margin-bottom: 5px;">红波段 (R)</div><input type="file" id="image_r" accept=".tif,.tiff" style="margin-bottom: 8px;">
+                <div style="font-size: 11px; margin-bottom: 5px;">绿波段 (G)</div><input type="file" id="image_g" accept=".tif,.tiff" style="margin-bottom: 8px;">
+                <div style="font-size: 11px; margin-bottom: 5px;">红边波段 (RE)</div><input type="file" id="image_re" accept=".tif,.tiff" style="margin-bottom: 8px;">
+                <div style="font-size: 11px; margin-bottom: 5px;">近红外波段 (NIR)</div><input type="file" id="image_nir" accept=".tif,.tiff">
+            </div>
+
+            <div class="form-group">
+                <label>肥料类型 (Fertilizer Type)</label>
+                <select id="fertilizer_type" onchange="toggleCustomN()">
+                    <option value="urea">尿素 (Urea, 约含氮 46%)</option>
+                    <option value="ammonium_sulfate">硫酸铵 (约含氮 21%)</option>
+                    <option value="mono_ammonium_phosphate">磷酸一铵 (约含氮 11%)</option>
+                    <option value="custom">自定义肥料 (手工输入)</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="customNArea" style="display: none; background: #fffbe6; border-color: #ffe58f;">
+                <label style="color: #faad14;">输入自定义含氮量 (%)</label>
+                <input type="number" step="0.1" id="customN" placeholder="例如: 15.5">
+                <div style="font-size: 11px; color:#999; margin-top:4px;">请直接输入百分比数字，如含氮15.5%，直接输入 15.5</div>
+            </div>
+            <div class="form-group">
+                <label>基准施氮量 Ns (纯氮 kg/ha)</label>
+                <input type="number" step="0.1" id="Ns" value="100">
+            </div>
+            <div class="form-group">
+                <label>移栽后天数 (DAT)</label>
+                <input type="number" id="DAT" value="30">
+            </div>
+            <div class="form-group">
+                <label>初始处方分级数 (Levels)</label>
+                <input type="number" id="levels" value="3" min="1" max="10">
+            </div>
+
+            <div class="form-group" id="doseControlArea">
+                <label>施肥参数</label>
+                <label class="dose-control-toggle" for="customDoseRangeToggle">
+                    <input type="checkbox" id="customDoseRangeToggle" autocomplete="off" onchange="toggleDoseRangeControl()">
+                    <span>自定义范围</span>
+                </label>
+                <div id="autoDoseControlHint" class="dose-control-hint">
+                    系统根据多光谱长势与当前生育期自动确定最终商品肥施用范围（公斤/亩）。
+                </div>
+                <div id="customDoseRangeFields" class="dose-range-fields">
+                    <div class="dose-range-grid baseline-product-rate-row">
+                        <div>
+                            <label for="base_fertilizer_rate">基准施肥量（商品肥）</label>
+                            <input type="number" id="base_fertilizer_rate" step="0.01" min="0.01" value="12" inputmode="decimal" autocomplete="off">
+                        </div>
+                        <div>
+                            <label for="fertilizer_rate_unit">商品肥单位</label>
+                            <select id="fertilizer_rate_unit" data-previous-unit="KG_PER_MU"><option value="KG_PER_MU">公斤/亩</option><option value="KG_PER_HA">公斤/公顷</option></select>
+                        </div>
+                    </div>
+                    <div id="baseFertilizerUnitHint" class="dose-control-hint baseline-product-unit-hint" aria-live="polite"></div>
+                    <label for="fertilizer_control_method">控制方式</label>
+                    <select id="fertilizer_control_method"><option value="ABSOLUTE_RANGE">施肥量范围</option><option value="RELATIVE_PERCENT">相对基准比例</option></select>
+                    <div id="absoluteDoseRangeFields">
+                    <div class="dose-range-grid">
+                        <div>
+                            <label id="minFertilizerRateLabel" for="min_rate_kg_per_mu">最低商品肥施用量（公斤/亩）</label>
+                            <input type="number" id="min_rate_kg_per_mu" step="0.01" min="0" value="9" inputmode="decimal" autocomplete="off">
+                        </div>
+                        <div>
+                            <label id="maxFertilizerRateLabel" for="max_rate_kg_per_mu">最高商品肥施用量（公斤/亩）</label>
+                            <input type="number" id="max_rate_kg_per_mu" step="0.01" min="0.01" value="15" inputmode="decimal" autocomplete="off">
+                        </div>
+                    </div>
+                    </div>
+                    <div id="relativeDoseRangeFields" style="display:none;">
+                        <div class="dose-range-grid">
+                            <div><label for="lower_adjustment_percent">最大下调比例</label><input type="number" id="lower_adjustment_percent" min="0" max="99.99" step="0.1" value="20"><div class="dose-control-hint">%</div></div>
+                            <div><label for="upper_adjustment_percent">最大上调比例</label><input type="number" id="upper_adjustment_percent" min="0" step="0.1" value="25"><div class="dose-control-hint">%</div></div>
+                        </div>
+                    </div>
+                    <div id="fertilizerControlSummary" class="dose-control-hint"></div>
+                    <div class="dose-control-hint">
+                        自定义范围只归一为现有 USER_RANGE。系统仍根据多光谱影像长势决定不同区域的相对高低施肥。机器处方单位保持 kg/亩。
+                    </div>
+                    <div id="doseRangeOverrideWarning" class="dose-range-warning">
+                        当前自定义执行范围覆盖算法自动阶段范围。
+                    </div>
+                    <div id="doseRangeError" class="dose-range-error" role="alert"></div>
+                    <button type="button" id="restoreAutoDoseRange" class="dose-range-restore" onclick="restoreAutoDoseControl()">恢复算法自动范围</button>
+                </div>
+            </div>
+
+            <button type="submit" id="btnUpload">🚀 启动智能诊断</button>
+        </form>
+    </div>
+
+    <div class="panel right-panel">
+
+        <div id="progressView" style="display: flex; flex-direction: column; height: 100%;">
+            <h2 style="border-bottom: none; margin-bottom: 5px;">🖥️ 引擎处理终端</h2>
+            <div class="terminal">
+                <div class="term-header">
+                    <div class="dot" style="background:#ff5f56;"></div><div class="dot" style="background:#ffbd2e;"></div><div class="dot" style="background:#27c93f;"></div>
+                    <span style="margin-left:auto; color:#888; font-size:12px;">Agent Log Stream</span>
+                </div>
+                <div class="term-body" id="termBody">
+                    <div><span class="log-msg" style="color:#a9b7c6">系统就绪，等待下发数据...</span></div>
+                </div>
+            </div>
+            <div class="progress-wrapper">
+                <div class="progress-bar-bg"><div class="progress-bar" id="progressBar"></div></div>
+                <div class="status-text"><span id="statusMsg">待命</span><span id="statusTime">0.0s</span></div>
+            </div>
+        </div>
+
+        <div id="resultView">
+            <div class="result-scroll">
+                <div class="map-section">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h3 style="color: #67c23a; margin: 0;">🗺️ 施肥处方地理映射图</h3>
+                        <span id="statsText" style="font-size: 12px; color: #666; background: #f4f4f5; padding: 4px 10px; border-radius: 12px;"></span>
+                    </div>
+                    <div id="resultStatus" class="result-status"></div>
+                    <div class="fert-result-layout">
+                    <div id="map">
+                        <div class="map-layer-switcher">
+                            <label>
+                                <input type="checkbox" id="gaodeHybridToggle" onchange="toggleGaodeHybridLayer()">
+                                高德影像 + 路网标注混合层
+                            </label>
+                            <span class="hint">当前临时使用 Esri 卫星底图</span>
+                        </div>
+                    </div>
+                    <div id="doseControlResult" class="dose-control-result" aria-live="polite"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-bar">
+                <div class="my-pro-control-panel" style="border: none; padding: 0; box-shadow: none;">
+                    <div class="panel-intro">
+                        <b style="color: #67c23a; font-size: 14px;">🎛️ 实时调整分级范围：</b>
+                        <div style="font-size: 11px; color: #909399; margin-top: 4px;">当前为算法推荐范围，可手动重设边界</div>
+                    </div>
+                    <div class="panel-field">
+                        <label for="levelRanges" style="margin-bottom: 0;">分级范围输入</label>
+                        <input type="text" id="levelRanges" placeholder="例如: 80-100; 100-120; 120-140 (留空则自动 KMeans 分级)">
+                    </div>
+                    <div class="panel-action">
+                        <button onclick="recalculateRanges()">🔄 应用并重新渲染</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="download-bar">
+                <div class="download-links" id="downloadLinks"></div>
+                <button style="margin-left: auto; background: #909399; padding: 8px 10px; font-size: 13px; width: 140px;" onclick="resetUI()">← 返回重开任务</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/shared/fertilizer-result-card.js"></script>
+<script>
+    // === 视图切换 ===
+    function toggleCustomN() {
+        const type = document.getElementById('fertilizer_type').value;
+        document.getElementById('customNArea').style.display = (type === 'custom') ? 'block' : 'none';
+    }
+
+    function toggleUploadMode() {
+        const mode = document.getElementById('uploadMode').value;
+        document.getElementById('singleModeArea').style.display = (mode === 'single') ? 'block' : 'none';
+        document.getElementById('multiModeArea').style.display = (mode === 'multi') ? 'block' : 'none';
+    }
+
+    const DOSE_CONTROL_AUTO_STAGE = 'AUTO';
+    const DOSE_CONTROL_USER_RANGE = 'USER_RANGE';
+
+    function getDoseControlMode() {
+        return document.getElementById('customDoseRangeToggle')?.checked
+            ? DOSE_CONTROL_USER_RANGE
+            : DOSE_CONTROL_AUTO_STAGE;
+    }
+
+    function setDoseRangeError(message = '') {
+        const errorEl = document.getElementById('doseRangeError');
+        if (!errorEl) return;
+        errorEl.textContent = message;
+        errorEl.style.display = message ? 'block' : 'none';
+    }
+
+    function validateUserDoseRange(showIncomplete = true) {
+        let normalized = null;
+        let message = '';
+        try { normalized = normalizeFertilizerControlInput(); } catch (err) { message = showIncomplete ? err.message : ''; }
+        setDoseRangeError(message);
+        const minEl = document.getElementById('min_rate_kg_per_mu');
+        const maxEl = document.getElementById('max_rate_kg_per_mu');
+        if (minEl) minEl.setAttribute('aria-invalid', message ? 'true' : 'false');
+        if (maxEl) maxEl.setAttribute('aria-invalid', message ? 'true' : 'false');
+        return {
+            valid: !message && Boolean(normalized),
+            minRaw: normalized ? normalized.minRaw : '',
+            maxRaw: normalized ? normalized.maxRaw : '',
+            message
+        };
+    }
+
+    function fertilizerUnitLabel(unit) { return unit === 'KG_PER_HA' ? '公斤/公顷' : '公斤/亩'; }
+
+    function updateBaseFertilizerUnitHint() {
+        const hint = document.getElementById('baseFertilizerUnitHint');
+        const input = document.getElementById('base_fertilizer_rate');
+        const unit = document.getElementById('fertilizer_rate_unit').value;
+        const value = Number(input.value);
+        if (!Number.isFinite(value) || value <= 0) { hint.textContent = ''; return; }
+        const alternateUnit = unit === 'KG_PER_HA' ? 'KG_PER_MU' : 'KG_PER_HA';
+        const alternateValue = convertFertilizerDisplayValue(value, unit, alternateUnit);
+        hint.textContent = `商品肥基准：${value.toFixed(2)} ${fertilizerUnitLabel(unit)}；等价 ${alternateValue.toFixed(2)} ${fertilizerUnitLabel(alternateUnit)}。`;
+    }
+
+    function convertFertilizerDisplayValue(value, fromUnit, toUnit) {
+        if (!Number.isFinite(value) || fromUnit === toUnit) return value;
+        return fromUnit === 'KG_PER_MU' ? value * 15 : value / 15;
+    }
+
+    function handleFertilizerUnitChange() {
+        const unitEl = document.getElementById('fertilizer_rate_unit');
+        const fromUnit = unitEl.dataset.previousUnit || 'KG_PER_MU';
+        const toUnit = unitEl.value;
+        for (const id of ['base_fertilizer_rate', 'min_rate_kg_per_mu', 'max_rate_kg_per_mu']) {
+            const input = document.getElementById(id);
+            const value = Number(input.value);
+            if (input.value.trim() && Number.isFinite(value)) input.value = String(Number(convertFertilizerDisplayValue(value, fromUnit, toUnit).toFixed(6)));
+        }
+        unitEl.dataset.previousUnit = toUnit;
+        updateFertilizerControlView();
+    }
+
+    function normalizeFertilizerControlInput() {
+        const unit = document.getElementById('fertilizer_rate_unit').value;
+        if (!['KG_PER_MU', 'KG_PER_HA'].includes(unit)) throw new Error('请选择施肥量单位。');
+        const baseRaw = document.getElementById('base_fertilizer_rate').value.trim();
+        const base = Number(baseRaw);
+        if (!baseRaw || !Number.isFinite(base) || base <= 0) throw new Error('基准施肥量必须是大于 0 的有限数值。');
+        const method = document.getElementById('fertilizer_control_method').value;
+        let minimum;
+        let maximum;
+        if (method === 'ABSOLUTE_RANGE') {
+            const minText = document.getElementById('min_rate_kg_per_mu').value.trim();
+            const maxText = document.getElementById('max_rate_kg_per_mu').value.trim();
+            minimum = Number(minText);
+            maximum = Number(maxText);
+            if (!minText || !maxText || !Number.isFinite(minimum) || !Number.isFinite(maximum) || minimum < 0 || maximum <= 0 || minimum > maximum) throw new Error('最低施肥量须 ≥ 0，最高施肥量须 > 0，且最低值不能大于最高值。');
+        } else if (method === 'RELATIVE_PERCENT') {
+            const downText = document.getElementById('lower_adjustment_percent').value.trim();
+            const upText = document.getElementById('upper_adjustment_percent').value.trim();
+            const down = Number(downText);
+            const up = Number(upText);
+            if (!downText || !upText || !Number.isFinite(down) || !Number.isFinite(up) || down < 0 || down >= 100 || up < 0) throw new Error('最大下调须在 0%（含）到 100%（不含）之间，最大上调须 ≥ 0%。');
+            minimum = base * (1 - down / 100);
+            maximum = base * (1 + up / 100);
+        } else { throw new Error('请选择控制方式。'); }
+        const factor = unit === 'KG_PER_HA' ? 1 / 15 : 1;
+        return { unit, base, minimum, maximum, baseKgMu: base * factor, minRaw: String(minimum * factor), maxRaw: String(maximum * factor) };
+    }
+
+    function updateFertilizerControlView() {
+        const method = document.getElementById('fertilizer_control_method').value;
+        document.getElementById('absoluteDoseRangeFields').style.display = method === 'ABSOLUTE_RANGE' ? 'block' : 'none';
+        document.getElementById('relativeDoseRangeFields').style.display = method === 'RELATIVE_PERCENT' ? 'block' : 'none';
+        const unit = document.getElementById('fertilizer_rate_unit').value;
+        updateBaseFertilizerUnitHint();
+        document.getElementById('minFertilizerRateLabel').textContent = `最低商品肥施用量（${fertilizerUnitLabel(unit)}）`;
+        document.getElementById('maxFertilizerRateLabel').textContent = `最高商品肥施用量（${fertilizerUnitLabel(unit)}）`;
+        const summary = document.getElementById('fertilizerControlSummary');
+        if (!document.getElementById('customDoseRangeToggle').checked) { summary.textContent = ''; return; }
+        try {
+            const value = normalizeFertilizerControlInput();
+            summary.textContent = `基准：${value.baseKgMu.toFixed(2)} kg/亩（${(value.baseKgMu * 15).toFixed(2)} kg/ha）；允许范围：${(value.minimum / (value.unit === 'KG_PER_HA' ? 15 : 1)).toFixed(2)}–${(value.maximum / (value.unit === 'KG_PER_HA' ? 15 : 1)).toFixed(2)} kg/亩；等价：${(value.minimum * (value.unit === 'KG_PER_HA' ? 1 : 15)).toFixed(2)}–${(value.maximum * (value.unit === 'KG_PER_HA' ? 1 : 15)).toFixed(2)} kg/ha。`;
+            setDoseRangeError('');
+        } catch (err) { summary.textContent = ''; setDoseRangeError(err.message); }
+    }
+
+    function toggleDoseRangeControl() {
+        const isUserRange = getDoseControlMode() === DOSE_CONTROL_USER_RANGE;
+        const fields = document.getElementById('customDoseRangeFields');
+        const autoHint = document.getElementById('autoDoseControlHint');
+        const minEl = document.getElementById('min_rate_kg_per_mu');
+        const maxEl = document.getElementById('max_rate_kg_per_mu');
+        if (fields) fields.style.display = isUserRange ? 'block' : 'none';
+        if (autoHint) autoHint.style.display = isUserRange ? 'none' : 'block';
+        if (minEl) minEl.disabled = !isUserRange;
+        if (maxEl) maxEl.disabled = !isUserRange;
+        if (isUserRange) {
+            validateUserDoseRange(false);
+        } else {
+            setDoseRangeError('');
+        }
+        updateFertilizerControlView();
+    }
+
+    function restoreAutoDoseControl() {
+        const toggle = document.getElementById('customDoseRangeToggle');
+        const minEl = document.getElementById('min_rate_kg_per_mu');
+        const maxEl = document.getElementById('max_rate_kg_per_mu');
+        if (toggle) toggle.checked = false;
+        if (minEl) minEl.value = '';
+        if (maxEl) maxEl.value = '';
+        toggleDoseRangeControl();
+
+        // lastFormData 可能来自已完成任务；同步清除可避免重新渲染时携带隐藏 override。
+        if (lastFormData) {
+            lastFormData.set('dose_control_mode', DOSE_CONTROL_AUTO_STAGE);
+            lastFormData.delete('min_rate_kg_per_mu');
+            lastFormData.delete('max_rate_kg_per_mu');
+        }
+        setPageStatus('已恢复算法自动施肥范围。');
+    }
+
+    function initializeDoseControl() {
+        const toggle = document.getElementById('customDoseRangeToggle');
+        const minEl = document.getElementById('min_rate_kg_per_mu');
+        const maxEl = document.getElementById('max_rate_kg_per_mu');
+        if (toggle) toggle.checked = false;
+        if (minEl) minEl.value = '9';
+        if (maxEl) maxEl.value = '15';
+        toggleDoseRangeControl();
+    }
+
+    function syncDoseControlFormData(fd, showValidation = true) {
+        const mode = getDoseControlMode();
+        fd.set('dose_control_mode', mode);
+        fd.delete('min_rate_kg_per_mu');
+        fd.delete('max_rate_kg_per_mu');
+        fd.delete('dose_min_jin_mu');
+        fd.delete('dose_max_jin_mu');
+        if (mode === DOSE_CONTROL_AUTO_STAGE) {
+            setDoseRangeError('');
+            return true;
+        }
+
+        const validation = validateUserDoseRange(showValidation);
+        if (!validation.valid) {
+            if (showValidation) {
+                setPageStatus(validation.message || '请检查自定义商品肥施用量范围。', true);
+            }
+            return false;
+        }
+        fd.set('min_rate_kg_per_mu', validation.minRaw);
+        fd.set('max_rate_kg_per_mu', validation.maxRaw);
+        return true;
+    }
+
+    document.getElementById('fertilizer_rate_unit').addEventListener('change', handleFertilizerUnitChange);
+    document.getElementById('fertilizer_control_method').addEventListener('change', updateFertilizerControlView);
+    for (const id of ['base_fertilizer_rate', 'min_rate_kg_per_mu', 'max_rate_kg_per_mu', 'lower_adjustment_percent', 'upper_adjustment_percent']) {
+        document.getElementById(id).addEventListener('input', updateFertilizerControlView);
+    }
+
+    function setInlineStatus(elementId, message = '', isWarning = false) {
+        const statusEl = document.getElementById(elementId);
+        if (!statusEl) return;
+        statusEl.innerText = message;
+        statusEl.style.display = message ? 'block' : 'none';
+        statusEl.classList.toggle('is-warning', Boolean(message) && Boolean(isWarning));
+    }
+
+    function setPageStatus(message = '', isWarning = false) {
+        setInlineStatus('pageStatus', message, isWarning);
+    }
+
+    function setResultStatus(message = '', isWarning = false) {
+        setInlineStatus('resultStatus', message, isWarning);
+    }
+
+    let renderedLogCount = 0;
+
+    // === Leaflet 自适应容器大小：统一调度 invalidateSize，避免频繁触发布局抖动 ===
+    function scheduleMapLayoutRefresh() {
+        const targetMap = (typeof map !== 'undefined' && map) ? map : window.map;
+        if (!targetMap || typeof targetMap.invalidateSize !== 'function') return;
+        if (window.__mapInvalidateScheduled) return;
+        window.__mapInvalidateScheduled = true;
+        requestAnimationFrame(() => {
+            window.__mapInvalidateScheduled = false;
+            try {
+                targetMap.invalidateSize({ pan: false });
+            } catch (e) {
+                // ignore
+            }
+        });
+    }
+
+    function resetUI(resetDoseControl = true) {
+        if (pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+        }
+        currentTaskId = null;
+        document.getElementById('progressView').style.display = 'flex';
+        document.getElementById('resultView').style.display = 'none';
+
+        // 下载区为普通布局，无需同步高度
+        document.getElementById('termBody').innerHTML = '<div><span class="log-msg" style="color:#a9b7c6">系统就绪，等待下发数据...</span></div>';
+        document.getElementById('progressBar').style.width = '0%';
+        document.getElementById('progressBar').style.background = '#67c23a';
+        document.getElementById('statusMsg').innerText = '待命';
+        document.getElementById('statusTime').innerText = '0.0s';
+        document.getElementById('statsText').innerText = '';
+        document.getElementById('downloadLinks').innerHTML = '';
+        document.getElementById('levelRanges').value = '';
+        const doseResult = document.getElementById('doseControlResult');
+        if (doseResult) {
+            doseResult.innerHTML = '';
+            doseResult.style.display = 'none';
+        }
+        if (resetDoseControl) {
+            restoreAutoDoseControl();
+            lastFormData = null;
+        }
+        setPageStatus('');
+        setResultStatus('');
+        renderedLogCount = 0;
+        if (mapOverlay) { map.removeLayer(mapOverlay); mapOverlay = null; }
+        const oldLegend = document.getElementById('dynamic-legend');
+        if (oldLegend) oldLegend.remove();
+    }
+
+    // === 地图初始化 ===
+    let map = null;
+    let mapOverlay = null;
+    let baseImageryLayer = null;
+    let gaodeImageryLayer = null;
+    let gaodeRoadLayer = null;
+    let gaodeHybridEnabled = false;
+
+    function ensureBaseLayers() {
+        if (!baseImageryLayer) {
+            baseImageryLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 18,
+                attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+            });
+        }
+    }
+
+    function applyBaseLayerMode(useGaodeHybrid) {
+        if (!map) return;
+        ensureBaseLayers();
+        gaodeHybridEnabled = Boolean(useGaodeHybrid);
+
+        [baseImageryLayer, gaodeImageryLayer, gaodeRoadLayer].forEach(layer => {
+            if (layer && map.hasLayer(layer)) {
+                map.removeLayer(layer);
+            }
+        });
+
+        baseImageryLayer.addTo(map);
+    }
+
+    function toggleGaodeHybridLayer() {
+        const checked = Boolean(document.getElementById('gaodeHybridToggle')?.checked);
+        applyBaseLayerMode(checked);
+        appendLog('[Map] 已临时切换/保持为 Esri 卫星底图（用于绕过高德跨域拦截）');
+    }
+
+    function initMap() {
+        if (!map) {
+            map = L.map('map').setView([30.0, 115.0], 13);
+            ensureBaseLayers();
+            baseImageryLayer.addTo(map);
+        }
+    }
+
+    // === 主流程 ===
+    let pollTimer = null;
+    let currentTaskId = null;
+    // 保存上一次成功使用的表单数据，方便“重新渲染”时复用
+    let lastFormData = null;
+    let lastFertilizerControlSnapshot = null;
+
+    document.getElementById('uploadForm').onsubmit = async (e) => {
+        e.preventDefault();
+        setPageStatus('');
+        const fd = new FormData();
+        const mode = document.getElementById('uploadMode').value;
+
+        if (mode === 'single') {
+            const file = document.getElementById('image').files[0];
+            if (!file) {
+                setPageStatus('请先上传单张多光谱影像，再启动智能诊断。', true);
+                return;
+            }
+            fd.append('image', file);
+        } else {
+            const r = document.getElementById('image_r').files[0], g = document.getElementById('image_g').files[0];
+            const re = document.getElementById('image_re').files[0], nir = document.getElementById('image_nir').files[0];
+            if (!r || !g || !re || !nir) {
+                setPageStatus('散装模式需同时提供 R、G、RE、NIR 四个波段文件。', true);
+                return;
+            }
+            fd.append('image_r', r); fd.append('image_g', g); fd.append('image_re', re); fd.append('image_nir', nir);
+        }
+
+        // 获取选中的肥料类型
+        const fertType = document.getElementById('fertilizer_type').value;
+        fd.append('fertilizer_type', fertType);
+
+        // 如果选了自定义，就把具体的数字传给后端预留的 nitrogen_percent 字段
+        if (fertType === 'custom') {
+            const customN = document.getElementById('customN').value;
+            if (!customN) {
+                setPageStatus('请填写自定义肥料的含氮量百分比。', true);
+                return;
+            }
+            fd.append('nitrogen_percent', customN);
+        }
+
+        fd.append('Ns', document.getElementById('Ns').value);
+        fd.append('DAT', document.getElementById('DAT').value);
+        fd.append('levels', document.getElementById('levels').value);
+
+        if (!syncDoseControlFormData(fd, true)) {
+            return;
+        }
+
+        lastFertilizerControlSnapshot = captureFertilizerResultControlSnapshot();
+
+        lastFormData = fd; // 缓存数据
+        submitTask(fd);
+    };
+
+    // 重新渲染触发器
+    function recalculateRanges() {
+        if (!lastFormData) return;
+        const ranges = document.getElementById('levelRanges').value.trim();
+        lastFormData.set('level_ranges', ranges); // 更新自定义范围
+        if (!syncDoseControlFormData(lastFormData, true)) return;
+
+        resetUI(false);
+        appendLog(`[System] 触发二次渲染，用户指定分级阈值: ${ranges || '自动模式'}`);
+        submitTask(lastFormData);
+    }
+
+    async function submitTask(fd) {
+        setLoading(true);
+        setPageStatus('任务已提交，正在请求后端启动诊断...');
+        try {
+            const res = await fetch('/api/start-prescription', { method: 'POST', body: fd });
+            const data = await res.json();
+            if (data.code === 200) {
+                setPageStatus('任务已创建，正在持续获取处理进度...');
+                startPolling(data.data.task_id);
+            }
+            else {
+                setPageStatus('引擎拒载: ' + (data.message || '请检查输入参数后重试。'), true);
+                setLoading(false);
+            }
+        } catch (err) {
+            setPageStatus('网络错误: ' + err, true);
+            setLoading(false);
+        }
+    }
+
+    function setLoading(isLoading) {
+        document.getElementById('btnUpload').disabled = isLoading;
+        document.getElementById('btnUpload').innerText = isLoading ? '🚀 引擎全力计算中...' : '🚀 启动智能诊断';
+    }
+
+    function startPolling(taskId) {
+        currentTaskId = taskId;
+        pollTimer = setInterval(fetchProgress, 1000);
+    }
+
+    async function fetchProgress() {
+        if (!currentTaskId) return;
+        try {
+            const res = await fetch(`/api/progress/${currentTaskId}`);
+            const data = await res.json();
+            const payload = data?.data || {};
+            const progress = Number(payload.pct ?? 0);
+            const message = payload.msg || '处理中...';
+            const elapsed = Number(payload.elapsed_seconds || 0);
+            const logs = Array.isArray(payload.logs) ? payload.logs : [];
+
+            document.getElementById('progressBar').style.width = `${Math.max(0, Math.min(progress, 100))}%`;
+            document.getElementById('statusMsg').innerText = message;
+            document.getElementById('statusTime').innerText = `${elapsed.toFixed(1)}s`;
+
+            if (logs.length < renderedLogCount) {
+                document.getElementById('termBody').innerHTML = '';
+                renderedLogCount = 0;
+            }
+            for (let i = renderedLogCount; i < logs.length; i += 1) {
+                const item = logs[i] || {};
+                appendLog(item.msg || '', item.time || '');
+            }
+            renderedLogCount = logs.length;
+
+            if (payload.status === 'error' || data.code >= 400) {
+                clearInterval(pollTimer);
+                pollTimer = null;
+                setLoading(false);
+                setPageStatus(payload.error || data.message || '任务执行失败，请检查日志后重试。', true);
+                return;
+            }
+
+            if (payload.status === 'finished' || progress >= 100 || payload.result) {
+                clearInterval(pollTimer);
+                pollTimer = null;
+                setLoading(false);
+                setPageStatus('');
+                showResult(payload.result || payload);
+            }
+        } catch (err) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            setLoading(false);
+            setPageStatus('进度查询失败: ' + err, true);
+        }
+    }
+
+    function appendLog(message, timeText = '') {
+        if (!message) return;
+        const termBody = document.getElementById('termBody');
+        if (!termBody) return;
+        const line = document.createElement('div');
+        const now = new Date();
+        const ts = timeText || now.toLocaleTimeString('zh-CN', { hour12: false });
+
+        const time = document.createElement('span');
+        time.className = 'log-time';
+        time.textContent = `[${ts}]`;
+
+        const msg = document.createElement('span');
+        msg.className = 'log-msg';
+        msg.textContent = message;
+
+        line.appendChild(time);
+        line.appendChild(msg);
+        termBody.appendChild(line);
+        termBody.scrollTop = termBody.scrollHeight;
+    }
+
+    function renderDownloadLinks(taskId, result) {
+        const container = document.getElementById('downloadLinks');
+        if (!container) return;
+        container.innerHTML = '';
+
+        const ext = result?.extensions || {};
+        const groups = result?.download_groups || ext?.download_groups || {};
+        const rasters = groups.rasters || {};
+        const zipBundles = result?.zip_bundles || ext?.zip_bundles || {};
+        const outputs = Array.isArray(result?.outputs) ? result.outputs : (Array.isArray(ext?.outputs) ? ext.outputs : []);
+        const prescriptionTifUrl = result?.rice_fertilizer_prescription_tif_url
+            || result?.rice_fertilizer_prescription_tif?.url
+            || outputs.find(item => item?.name === 'rice_fertilizer_prescription_tif')?.url
+            || outputs.find(item => item?.name === 'fertilizer_tif')?.url
+            || '';
+        const overlayUrl = result?.fertilizer_overlay_png_url
+            || result?.fertilizer_overlay_png?.url
+            || rasters.fertilizer_overlay_png_url
+            || '';
+
+        // 统一 task_basename 规则：优先 stats.output_dir_name，回退 output_dir_rel 最后一段。
+        const stats = result?.stats || ext?.stats || {};
+        const metadata = result?.metadata || {};
+        const outputDirRel = (metadata.output_dir_rel || result?.output_dir_rel || '').toString().replace(/\\/g, '/').replace(/\/+$/, '');
+        const outputDirBasename = outputDirRel ? outputDirRel.split('/').pop() : '';
+        const outDirName = (metadata.output_dir_name || stats.output_dir_name || outputDirBasename || '').toString();
+        const taskPath = (outputDirRel || outDirName || '').replace(/^\/+/, '');
+
+        const links = [
+            {
+                label: '下载农机处方包 (TIF+TFW)',
+                href: zipBundles.prescription_machine_url || (taskPath ? `/api/download-pack/prescription_machine/${taskPath}` : ''),
+                className: 'download-btn primary',
+                isMachineExecutionPackage: true
+            },
+            {
+                label: '处方GeoTIFF + Overlay PNG (ZIP)',
+                href: taskPath ? `/api/download-pack/prescription_with_overlay/${taskPath}` : '',
+                className: 'download-btn'
+            },
+            {
+                label: '一键打包全部 (ZIP)',
+                href: zipBundles.project_all_url || (taskPath ? `/api/download-zip/${taskPath}` : ''),
+                className: 'download-btn'
+            },
+            {
+                label: '下载处方 GeoTIFF',
+                href: prescriptionTifUrl,
+                className: 'download-btn'
+            },
+            {
+                label: '下载透明 Overlay PNG',
+                href: overlayUrl,
+                className: 'download-btn'
+            }
+        ].filter(item => item.href);
+
+        // 更干净的工具条：保留 1~2 个主按钮，其余折叠到“更多”菜单
+        const primary = links.find(x => (x.className || '').includes('primary')) || links[0];
+        const secondary = links.find(x => x !== primary) || null;
+        const rest = links.filter(x => x !== primary && x !== secondary);
+
+        function appendLink(parent, item) {
+            const a = document.createElement('a');
+            a.className = item.className;
+            a.href = item.href;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.innerText = item.label;
+            parent.appendChild(a);
+        }
+
+        if (primary) {
+            appendLink(container, primary);
+            if (primary.isMachineExecutionPackage) {
+                const machineUnitHint = document.createElement('span');
+                machineUnitHint.className = 'machine-dose-unit-hint';
+                machineUnitHint.textContent = '该农机包的像元剂量单位为 kg/亩。';
+                container.appendChild(machineUnitHint);
+            }
+        }
+        if (secondary) appendLink(container, secondary);
+
+        if (rest.length > 0) {
+            const menu = document.createElement('div');
+            menu.className = 'more-menu';
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'more-btn';
+            btn.setAttribute('aria-label', '更多下载');
+            btn.textContent = '⋯';
+
+            const dropdown = document.createElement('div');
+            dropdown.className = 'more-dropdown';
+
+            rest.forEach(item => {
+                const a = document.createElement('a');
+                a.href = item.href;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                const label = document.createElement('span');
+                label.textContent = item.label;
+                const tag = document.createElement('span');
+                tag.className = 'tag';
+                tag.textContent = '下载';
+                a.appendChild(label);
+                a.appendChild(tag);
+                dropdown.appendChild(a);
+            });
+
+            const closeDropdown = () => dropdown.classList.remove('open');
+            const toggleDropdown = (e) => {
+                e.stopPropagation();
+                dropdown.classList.toggle('open');
+            };
+
+            btn.addEventListener('click', toggleDropdown);
+            // 注册到全局关闭器（单例事件监听，避免重复绑定）
+            window.__moreMenuClosers = window.__moreMenuClosers || [];
+            window.__moreMenuClosers.push(closeDropdown);
+            if (!window.__moreMenuGlobalBound) {
+                window.__moreMenuGlobalBound = true;
+                document.addEventListener('click', (evt) => {
+                    // 点击在菜单内部则不触发全局关闭
+                    if (evt && evt.target) {
+                        const el = evt.target.closest ? evt.target.closest('.more-menu') : null;
+                        if (el) return;
+                    }
+                    (window.__moreMenuClosers || []).forEach(fn => {
+                        try { fn(); } catch (e) { /* ignore */ }
+                    });
+                }, true);
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        (window.__moreMenuClosers || []).forEach(fn => {
+                            try { fn(); } catch (e2) { /* ignore */ }
+                        });
+                    }
+                });
+            }
+
+            menu.appendChild(btn);
+            menu.appendChild(dropdown);
+            container.appendChild(menu);
+        }
+
+        // 下载区为普通布局，无需额外同步高度
+    }
+
+    function resumeTaskFromQuery() {
+        const taskId = new URLSearchParams(window.location.search).get('task_id');
+        if (!taskId || !/^[A-Za-z0-9_-]{6,128}$/.test(taskId)) return;
+        currentTaskId = taskId;
+        setLoading(true);
+        setPageStatus('正在加载已提交任务结果...');
+        fetchProgress();
+        pollTimer = setInterval(fetchProgress, 300);
+    }
+
+    function finiteDoseValue(...values) {
+        for (const value of values) {
+            const numeric = Number(value);
+            if (Number.isFinite(numeric)) return numeric;
+        }
+        return NaN;
+    }
+
+    function formatKgMu(value) {
+        const numeric = Number(value);
+        return Number.isFinite(numeric) ? numeric.toFixed(2) : '--';
+    }
+
+    function appendDoseResultLine(container, label, value, className = '') {
+        const line = document.createElement('div');
+        if (className) line.className = className;
+        const labelNode = document.createElement('strong');
+        labelNode.textContent = `${label}：`;
+        line.appendChild(labelNode);
+        line.appendChild(document.createTextNode(value));
+        container.appendChild(line);
+    }
+
+    function formatDoseForSelectedUnit(value) {
+        const unit = document.getElementById('fertilizer_rate_unit').value;
+        const canonical = finiteDoseValue(value);
+        if (!Number.isFinite(canonical)) return '--';
+        return unit === 'KG_PER_HA'
+            ? `${(canonical * 15).toFixed(2)} 公斤/公顷（${canonical.toFixed(2)} 公斤/亩）`
+            : `${canonical.toFixed(2)} 公斤/亩（${(canonical * 15).toFixed(2)} 公斤/公顷）`;
+    }
+
+    function formatDoseRangeForSelectedUnit(minimum, maximum) {
+        const unit = document.getElementById('fertilizer_rate_unit').value;
+        const minValue = finiteDoseValue(minimum);
+        const maxValue = finiteDoseValue(maximum);
+        if (!Number.isFinite(minValue) || !Number.isFinite(maxValue)) return '--';
+        return unit === 'KG_PER_HA'
+            ? `${(minValue * 15).toFixed(2)}～${(maxValue * 15).toFixed(2)} 公斤/公顷（${minValue.toFixed(2)}～${maxValue.toFixed(2)} 公斤/亩）`
+            : `${minValue.toFixed(2)}～${maxValue.toFixed(2)} 公斤/亩（${(minValue * 15).toFixed(2)}～${(maxValue * 15).toFixed(2)} 公斤/公顷）`;
+    }
+
+    function captureFertilizerResultControlSnapshot() {
+        const enabled = getDoseControlMode() === DOSE_CONTROL_USER_RANGE;
+        const displayUnit = document.getElementById('fertilizer_rate_unit').value;
+        if (!enabled) return FertilizerResultCard.createControlSnapshot({ enabled: false, displayUnit });
+        const normalized = normalizeFertilizerControlInput();
+        return FertilizerResultCard.createControlSnapshot({
+            enabled: true,
+            inputMode: document.getElementById('fertilizer_control_method').value,
+            displayUnit,
+            baseRateKgMu: normalized.baseKgMu,
+            minRateKgMu: Number(normalized.minRaw),
+            maxRateKgMu: Number(normalized.maxRaw),
+            lowerAdjustmentPercent: document.getElementById('lower_adjustment_percent').value,
+            upperAdjustmentPercent: document.getElementById('upper_adjustment_percent').value,
+        });
+    }
+
+    function renderDoseControlResult(doseControl = {}, stats = {}) {
+        const container = document.getElementById('doseControlResult');
+        if (!container) return;
+        const actual = doseControl?.actual_execution || {};
+        const finalMachine = doseControl?.machine_execution || {};
+        const machineStats = stats.final_machine_tiff || stats.dji_machine_tiff || {};
+        const continuousExecution = Boolean(stats.skip_classification || machineStats.unique_values_truncated);
+        const exactMachineRates = Array.isArray(finalMachine.unique_valid_values_kg_mu)
+            ? finalMachine.unique_valid_values_kg_mu.map(Number).filter(Number.isFinite)
+            : (Array.isArray(machineStats.unique_valid_values)
+                ? machineStats.unique_valid_values.map(Number).filter(Number.isFinite)
+                : []);
+        const rates = !continuousExecution && exactMachineRates.length
+            ? exactMachineRates
+            : (Array.isArray(actual?.level_rates_kg_per_mu)
+                ? actual.level_rates_kg_per_mu.map(Number).filter(Number.isFinite)
+                : (Array.isArray(stats.level_rates_kg_per_mu) ? stats.level_rates_kg_per_mu : []));
+        const actualMin = finiteDoseValue(finalMachine?.min_kg_mu ?? actual?.min_kg_per_mu ?? stats.actual_min_rate_kg_per_mu);
+        const actualMean = finiteDoseValue(finalMachine?.mean_kg_mu ?? actual?.mean_kg_per_mu ?? stats.actual_mean_rate_kg_per_mu);
+        const actualMax = finiteDoseValue(finalMachine?.max_kg_mu ?? actual?.max_kg_per_mu ?? stats.actual_max_rate_kg_per_mu);
+        const model = FertilizerResultCard.buildModel({
+            actual: { minKgMu: actualMin, meanKgMu: actualMean, maxKgMu: actualMax },
+            levels: rates,
+            continuousExecution,
+            executionLevelCount: machineStats.unique_valid_count ?? exactMachineRates.length,
+            backendControl: doseControl,
+            controlSnapshot: lastFertilizerControlSnapshot,
+            displayUnit: document.getElementById('fertilizer_rate_unit').value,
+            internalUnitText: '纯氮农学量使用 kg N/ha，商品肥处方计算使用 kg product/ha',
+            sourceLabel: '最终 DJI 机器处方 GeoTIFF 的有效像元统计与精确执行值',
+        });
+        FertilizerResultCard.render(container, model);
+        return { mode: model.inputMode, actualMin, actualMean, actualMax };
+    }
+
+    async function resolveDoseControlResult(metadata = {}, stats = {}, resolvedResult = {}) {
+        const direct = metadata?.dose_control || stats?.dose_control || resolvedResult?.dose_control;
+        if (direct && typeof direct === 'object') return direct;
+
+        const metadataUrl = metadata?.metadata_json_url;
+        if (metadataUrl) {
+            try {
+                const response = await fetch(metadataUrl);
+                if (response.ok) {
+                    const fullMetadata = await response.json();
+                    const fetched = fullMetadata?.dose_control || fullMetadata?.stats?.dose_control;
+                    if (fetched && typeof fetched === 'object') return fetched;
+                }
+            } catch (error) {
+                appendLog(`[Metadata] 施肥量控制详情读取失败，按算法自动模式展示: ${error}`);
+            }
+        }
+        return { mode: DOSE_CONTROL_AUTO_STAGE };
+    }
+
+
+
+
+    async function showResult(result) {
+        document.getElementById('progressView').style.display = 'none';
+        document.getElementById('resultView').style.display = 'flex';
+        setResultStatus('');
+
+
+
+        initMap();
+        if (mapOverlay) {
+            map.removeLayer(mapOverlay);
+            mapOverlay = null;
+        }
+
+        const resolvedResult = result?.download_groups || result?.stats
+            ? result
+            : (result?.result || result?.data || {});
+        const ext = resolvedResult.extensions || {};
+        const stats = resolvedResult.stats || ext?.stats || result?.stats || {};
+        const metadata = resolvedResult.metadata || ext?.metadata || result?.metadata || {};
+        const doseControl = await resolveDoseControlResult(metadata, stats, resolvedResult);
+        const rasters = resolvedResult.download_groups?.rasters || ext?.download_groups?.rasters || result?.download_groups?.rasters || {};
+        const overlayDiagnostic = stats.overlay_diagnostic || {};
+
+        const pngUrl = resolvedResult?.fertilizer_overlay_png_url
+            || resolvedResult?.fertilizer_overlay_png?.url
+            || rasters.fertilizer_overlay_png_url;
+        const bounds = stats.bounds;
+
+        if (pngUrl && bounds) {
+            mapOverlay = L.imageOverlay(pngUrl, bounds, { opacity: 0.85 }).addTo(map);
+            map.fitBounds(bounds);
+        } else {
+            const missing = [
+                pngUrl ? '' : 'fertilizer_overlay_png_url',
+                bounds ? '' : 'stats.bounds'
+            ].filter(Boolean).join(' + ');
+            const diagnosticText = overlayDiagnostic.message || '';
+            const baseText = `未能获取完整的处方图贴图数据：缺少 ${missing || 'overlay 关键字段'}。`;
+            setResultStatus(diagnosticText ? `${baseText} 后端诊断：${diagnosticText}` : `${baseText} 请检查后端是否成功生成 overlay PNG 与 bounds。`, true);
+        }
+
+        const doseSummary = renderDoseControlResult(doseControl, stats);
+        const minValue = Number(stats.prescription_min);
+        const maxValue = Number(stats.prescription_max);
+        const minText = Number.isFinite(minValue) ? minValue.toFixed(1) : '--';
+        const maxText = Number.isFinite(maxValue) ? maxValue.toFixed(1) : '--';
+        if (doseSummary && Number.isFinite(doseSummary.actualMin) && Number.isFinite(doseSummary.actualMax)) {
+            document.getElementById('statsText').innerText = `实际输出: ${formatKgMu(doseSummary.actualMin)} - ${formatKgMu(doseSummary.actualMax)} 公斤/亩 · 平均 ${formatKgMu(doseSummary.actualMean)} 公斤/亩`;
+        } else {
+            document.getElementById('statsText').innerText = `商品肥处方极值: ${minText} - ${maxText} 公斤/亩`;
+        }
+
+        // === NEW: 真正与后端联动的分级图例生成逻辑 ===
+        // 清除旧图例（避免二次渲染时叠加）
+        const oldLegend = document.getElementById('dynamic-legend');
+        if (oldLegend) oldLegend.remove();
+
+        // 优先读取后端算出的各等级推荐量（level_rates）
+        const skipClass = Boolean(stats.skip_classification);
+        const levelRates = Array.isArray(stats.level_rates) ? stats.level_rates : [];
+
+        // 只要有 overlay + bounds，就允许渲染图例（即使数据缺失也显示退化版本）
+        const mapEl = document.getElementById('map');
+        if (mapEl) {
+            const legendDiv = document.createElement('div');
+            legendDiv.id = 'dynamic-legend';
+            legendDiv.className = 'map-legend';
+
+            let legendHTML = '<div class="legend-title">推荐商品肥施用量（公斤/亩）</div>';
+
+            if (!skipClass && levelRates.length > 0) {
+                // 离散分级图例（RdYlGn_r：绿低 -> 红高）
+                const palettes = {
+                    1: ['#1a9850'],
+                    2: ['#1a9850', '#d73027'],
+                    3: ['#1a9850', '#ffffbf', '#d73027'],
+                    4: ['#1a9850', '#a6d96a', '#fdae61', '#d73027'],
+                    5: ['#1a9850', '#91cf60', '#ffffbf', '#fc8d59', '#d73027']
+                };
+                const colors = palettes[levelRates.length] || palettes[5];
+
+                levelRates.forEach((rate, idx) => {
+                    const color = colors[Math.min(idx, colors.length - 1)];
+                    const rateNum = Number(rate);
+                    const rateText = Number.isFinite(rateNum) ? rateNum.toFixed(1) : '--';
+                    legendHTML += `
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: ${color};"></div>
+                            <span>等级 ${idx + 1}：<b>${rateText}</b></span>
+                        </div>
+                    `;
+                });
+            } else {
+                // 连续型处方（未分级）的退化处理：简单梯度 + min/mid/max
+                const minVal = Number(stats.prescription_min);
+                const maxVal = Number(stats.prescription_max);
+                const hasRange = Number.isFinite(minVal) && Number.isFinite(maxVal) && maxVal > minVal;
+                const midVal = hasRange ? ((maxVal + minVal) / 2) : NaN;
+                const minLabel = Number.isFinite(minVal) ? minVal.toFixed(1) : '--';
+                const maxLabel = Number.isFinite(maxVal) ? maxVal.toFixed(1) : '--';
+                const midLabel = Number.isFinite(midVal) ? midVal.toFixed(1) : '--';
+
+                legendHTML += `
+                    <div style="display: flex; align-items: center; gap: 10px; margin-top: 5px;">
+                        <div style="width: 18px; height: 120px; background: linear-gradient(to top, #1a9850, #ffffbf, #d73027); border-radius: 4px; border: 1px solid #c0c4cc;"></div>
+                        <div style="display: flex; flex-direction: column; justify-content: space-between; height: 120px; font-weight: bold;">
+                            <span>${maxLabel} 高</span>
+                            <span style="color:#909399; font-weight:normal;">${midLabel}</span>
+                            <span>${minLabel} 低</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            legendDiv.innerHTML = legendHTML;
+            mapEl.appendChild(legendDiv);
+        }
+
+        renderDownloadLinks(currentTaskId, resolvedResult);
+        // 结果视图从隐藏->显示后，Leaflet 需要重新计算尺寸
+        setTimeout(() => scheduleMapLayoutRefresh(), 80);
+    }
+
+    // 右侧面板/结果滚动区发生尺寸变化时，刷新地图尺寸
+    window.addEventListener('DOMContentLoaded', () => {
+        const rightPanel = document.querySelector('.right-panel');
+        const resultScroll = document.querySelector('#resultView .result-scroll');
+
+        if (window.ResizeObserver) {
+            try {
+                const ro = new ResizeObserver(() => {
+                    scheduleMapLayoutRefresh();
+                });
+                if (rightPanel) ro.observe(rightPanel);
+                if (resultScroll) ro.observe(resultScroll);
+                window.__mapResizeObserver = ro;
+            } catch (e) {
+                // ignore
+            }
+        }
+
+        // 兜底：窗口 resize
+        window.addEventListener('resize', () => {
+            scheduleMapLayoutRefresh();
+        });
+
+        const doseMinInput = document.getElementById('min_rate_kg_per_mu');
+        const doseMaxInput = document.getElementById('max_rate_kg_per_mu');
+        [doseMinInput, doseMaxInput].forEach(input => {
+            input?.addEventListener('input', () => validateUserDoseRange(false));
+            input?.addEventListener('blur', () => validateUserDoseRange(true));
+        });
+    });
+
+    toggleCustomN();
+    toggleUploadMode();
+    initializeDoseControl();
+    resumeTaskFromQuery();
+</script>
+</body>
+</html>

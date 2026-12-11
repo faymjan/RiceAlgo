@@ -1,0 +1,15 @@
+{
+  "_comment": "Example: querying status of a FAILED job. Failed jobs are never wrapped as success.",
+  "code": 200,
+  "data": {
+    "task_id": "20260606_fail01",
+    "algorithm_key": "rgb_fertilizer_prescription",
+    "status": "failed",
+    "progress_percent": 23,
+    "submitted_at": "2026-06-06T10:00:00Z",
+    "failed_at": "2026-06-06T10:01:15Z",
+    "error_code": "TASK_FAILED",
+    "error_message": "Image decode failed: unsupported channel count (expected 3, got 1)"
+  },
+  "msg": "task_failed"
+}

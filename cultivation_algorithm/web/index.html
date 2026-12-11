@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智慧水稻精准施肥专家系统 Pro</title>
+
+    <script src="https://cdn.staticfile.net/vue/3.3.4/vue.global.prod.js"></script>
+    <link rel="stylesheet" href="https://cdn.staticfile.net/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#10b981',
+                        primary_dark: '#059669',
+                        pdf_bg: '#525659',
+                        pdf_toolbar: '#323639'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* =========================================================
+           【排版保底装甲】防止国内网络拦截 CDN 导致排版崩塌叠成一坨
+           ========================================================= */
+        .grid { display: grid !important; }
+        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+        .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+        .col-span-1 { grid-column: span 1 / span 1 !important; }
+        .col-span-2 { grid-column: span 2 / span 2 !important; }
+        .gap-3 { gap: 0.75rem !important; }
+        .gap-4 { gap: 1rem !important; }
+        .gap-5 { gap: 1.25rem !important; }
+        .gap-x-4 { column-gap: 1rem !important; }
+        .gap-y-4 { row-gap: 1rem !important; }
+        .flex { display: flex !important; }
+        .flex-col { flex-direction: column !important; }
+        .flex-1 { flex: 1 1 0% !important; }
+        .items-center { align-items: center !important; }
+        .justify-between { justify-content: space-between !important; }
+        .justify-center { justify-content: center !important; }
+        .w-full { width: 100% !important; }
+        .h-full { height: 100% !important; }
+        .absolute { position: absolute !important; }
+        .relative { position: relative !important; }
+        .shrink-0 { flex-shrink: 0 !important; }
+        .overflow-hidden { overflow: hidden !important; }
+        .overflow-y-auto { overflow-y: auto !important; }
+
+        /* 关键尺寸保底 */
+        .w-\[480px\] { width: 480px !important; }
+        .w-\[380px\] { width: 380px !important; }
+        .max-w-\[800px\] { max-width: 800px !important; }
+        .max-w-\[1000px\] { max-width: 1000px !important; }
+        .aspect-\[1\/1\.414\] { aspect-ratio: 1 / 1.414 !important; }
+        .h-\[calc\(100vh-120px\)\] { height: calc(100vh - 120px) !important; }
+
+        /* =========================================================
+           UI 核心样式
+           ========================================================= */
+        body { font-family: Inter, "PingFang SC", "Microsoft YaHei", sans-serif; margin: 0; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        details > summary { list-style: none; cursor: pointer; }
+        details > summary::-webkit-details-marker { display: none; }
+
+        .form-label {
+            display: block; font-size: 0.75rem; font-weight: 700; color: #374151; margin-bottom: 0.375rem; letter-spacing: 0.025em;
+        }
+
+        .input-group {
+            display: flex; border-radius: 0.375rem; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); transition: box-shadow 0.2s;
+        }
+        .input-group:focus-within {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); outline: 2px solid #10b981;
+        }
+
+        .input-core {
+            flex: 1 1 0%; min-width: 0; display: block; width: 100%; padding: 0.375rem 0.625rem; border-radius: 0.375rem 0 0 0.375rem; border: 1px solid #d1d5db; border-right: none; font-size: 0.875rem; color: #111827; background-color: #fff; outline: none;
+        }
+
+        .input-suffix {
+            display: inline-flex; align-items: center; padding: 0 0.625rem; border-radius: 0 0.375rem 0.375rem 0; border: 1px solid #d1d5db; background-color: #f3f4f6; color: #6b7280; font-size: 0.75rem; font-family: monospace; user-select: none;
+        }
+
+        .input-solo {
+            display: block; width: 100%; padding: 0.375rem 0.625rem; border-radius: 0.375rem; border: 1px solid #d1d5db; background-color: #fff; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); outline: none; transition: all 0.2s; box-sizing: border-box;
+        }
+        .input-solo:focus { border-color: #10b981; outline: 1px solid #10b981; }
+
+        .spinner { border: 3px solid rgba(255,255,255,0.3); border-top: 3px solid white; border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; }
+        .spinner-primary { border: 3px solid #d1fae5; border-top: 3px solid #10b981; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .scan-line {
+            width: 100%; height: 4px; background: linear-gradient(to right, transparent, #10b981, transparent); position: absolute; animation: scan 2s linear infinite; box-shadow: 0 0 10px #10b981;
+        }
+        @keyframes scan { 0% { top: 0; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+
+        @media (max-width: 767px) {
+            html, body { width: 100%; min-width: 0; height: auto !important; min-height: 100%; overflow-x: hidden !important; overflow-y: auto !important; }
+            #app { width: 100%; min-width: 0; height: auto !important; min-height: 100vh; }
+            #app > header {
+                height: auto !important;
+                min-height: 4rem;
+                padding: 0.75rem 1rem !important;
+                flex-direction: column;
+                align-items: stretch !important;
+                gap: 0.5rem;
+            }
+            #app > header > div { min-width: 0; flex-wrap: wrap; }
+            #app > header h1 { min-width: 0; font-size: 1rem !important; line-height: 1.35; }
+            #app > header > div:last-child { justify-content: space-between; gap: 0.5rem !important; font-size: 0.75rem !important; }
+            #app > header > div:last-child > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+            #app > main { display: block !important; overflow: visible !important; min-width: 0; }
+            #app > main > aside.w-\[480px\] {
+                width: 100% !important;
+                height: auto !important;
+                min-width: 0;
+                border-right: 0;
+            }
+            #app > main > aside > .flex-1 { overflow-y: visible !important; }
+            #app > main > section {
+                width: 100%;
+                min-width: 0;
+                min-height: 80vh;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            #app > main > section > div:first-child {
+                height: auto !important;
+                min-height: 3rem;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+            }
+            #app > main > section .grid-cols-2 { grid-template-columns: minmax(0, 1fr) !important; }
+            #app > main > section .min-h-full { min-height: 80vh !important; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 h-screen overflow-hidden text-gray-800 antialiased">
+    <div id="app" class="h-full flex flex-col">
+
+        <header class="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-6 shrink-0 z-20 shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="bg-emerald-500 text-white p-2.5 rounded-lg shadow-sm"><i class="fa-solid fa-leaf"></i></div>
+                <h1 class="text-xl font-bold text-gray-800 tracking-tight">
+                    智慧水稻精准栽培决策基座
+                    <span class="bg-emerald-100 text-emerald-700 text-xs px-2 py-0.5 rounded-full ml-2 font-mono align-middle border border-emerald-200">PRO</span>
+                </h1>
+            </div>
+            <div class="flex items-center gap-4 text-sm">
+                <span class="inline-flex items-center gap-2 rounded-md bg-gray-50 px-3 py-1.5 text-gray-600 border border-gray-200 font-mono shadow-inner">
+                    <i class="fa-solid fa-server text-emerald-500"></i> {{ apiBaseUrl }}
+                </span>
+                <span class="inline-flex items-center gap-2 rounded-md px-3 py-1.5 border shadow-sm" :class="healthBadgeClass">
+                    <i class="fa-solid" :class="healthIconClass"></i> {{ healthText }}
+                </span>
+            </div>
+        </header>
+
+        <main class="flex-1 flex overflow-hidden">
+
+            <aside class="w-[480px] bg-gray-50/80 border-r border-gray-300 flex flex-col h-full z-10 relative shadow-lg">
+                <div class="px-5 py-4 border-b border-gray-200 bg-white shrink-0 flex justify-between items-center shadow-sm z-10">
+                    <h2 class="font-bold text-gray-800 text-lg tracking-wide"><i class="fa-solid fa-sliders text-emerald-500 mr-2"></i>全量农学参数配置</h2>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-5 space-y-6">
+
+                    <div class="bg-white border border-gray-300 rounded-lg shadow-sm p-5 relative">
+                        <div class="absolute top-0 left-0 w-1.5 h-full bg-emerald-500 rounded-l-lg"></div>
+                        <h3 class="font-extrabold text-gray-800 mb-4 flex items-center border-b border-gray-100 pb-2">
+                            <i class="fa-solid fa-seedling text-emerald-500 w-5"></i> 产能约束与品种
+                        </h3>
+                        <div class="grid grid-cols-2 gap-x-4 gap-y-4">
+                            <div class="col-span-2 bg-emerald-50/50 p-3.5 rounded-md border border-emerald-200 shadow-inner">
+                                <label class="block text-sm font-extrabold text-emerald-800 mb-2">目标产量 (Target Yield) *</label>
+                                <div class="input-group">
+                                    <input v-model="form.targetYield" type="number" class="input-core border-emerald-300 text-emerald-700 font-bold text-lg text-center bg-white focus:border-emerald-500">
+                                    <span class="input-suffix border-emerald-300 bg-emerald-100 text-emerald-800 font-bold">kg/亩</span>
+                                </div>
+                            </div>
+
+                            <div class="col-span-1">
+                                <label class="form-label">近三年均产</label>
+                                <div class="input-group">
+                                    <input v-model="form.avgYield3Years" type="number" class="input-core">
+                                    <span class="input-suffix">kg</span>
+                                </div>
+                            </div>
+                            <div class="col-span-1">
+                                <label class="form-label">当地最高记录</label>
+                                <div class="input-group">
+                                    <input v-model="form.localMaxYield" type="number" class="input-core">
+                                    <span class="input-suffix">kg</span>
+                                </div>
+                            </div>
+
+                            <div class="col-span-1">
+                                <label class="form-label">栽培品种</label>
+                                <input v-model="form.plantingVariety" type="text" class="input-solo font-bold text-gray-800">
+                            </div>
+                            <div class="col-span-1">
+                                <label class="form-label">标准生育期</label>
+                                <div class="input-group">
+                                    <input v-model="form.growthDays" type="number" class="input-core">
+                                    <span class="input-suffix">天</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-gray-300 rounded-lg shadow-sm p-5">
+                        <h3 class="font-extrabold text-gray-800 mb-4 flex items-center border-b border-gray-100 pb-2">
+                            <i class="fa-solid fa-location-dot text-emerald-500 w-5"></i> 地理时空基准
+                        </h3>
+                        <div class="grid grid-cols-2 gap-x-4 gap-y-4">
+                            <div class="col-span-2">
+                                <label class="form-label">决策地点</label>
+                                <div class="input-group">
+                                    <span class="input-suffix border-r-0 border-l rounded-l-md rounded-r-none bg-gray-50"><i class="fa-solid fa-map-pin text-gray-400"></i></span>
+                                    <input v-model="form.location" type="text" class="input-core rounded-l-none" style="border-left:none;">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label">纬度 (Lat)</label>
+                                <div class="input-group"><input v-model="form.latitude" type="number" step="0.0001" class="input-core font-mono text-sm"><span class="input-suffix">°N</span></div>
+                            </div>
+                            <div>
+                                <label class="form-label">经度 (Lon)</label>
+                                <div class="input-group"><input v-model="form.longitude" type="number" step="0.0001" class="input-core font-mono text-sm"><span class="input-suffix">°E</span></div>
+                            </div>
+
+                            <div class="col-span-2 mt-1 border-t border-gray-100 pt-3">
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div><label class="form-label">实际播种期</label><input v-model="form.actualSowingDate" type="date" class="input-solo font-mono text-sm"></div>
+                                    <div><label class="form-label">实际移栽期</label><input v-model="form.actualTransplantDate" type="date" class="input-solo font-mono text-sm"></div>
+                                </div>
+                            </div>
+
+                            <div class="col-span-2">
+                                <label class="form-label">驱动气象模型</label>
+                                <select v-model="form.weatherStartYear" class="input-solo font-semibold text-gray-700 bg-gray-50">
+                                    <option value="常年">常年平均历史气象 (推荐)</option>
+                                    <option value="2024">2024 年度气象复盘</option>
+                                    <option value="2023">2023 年度气象复盘</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-gray-300 rounded-lg shadow-sm p-5">
+                        <h3 class="font-extrabold text-gray-800 mb-4 flex items-center border-b border-gray-100 pb-2">
+                            <i class="fa-solid fa-tractor text-emerald-500 w-5"></i> 农事实操与土壤
+                        </h3>
+                        <div class="grid grid-cols-2 gap-x-4 gap-y-4">
+                            <div>
+                                <label class="form-label">种植方式</label>
+                                <select v-model="form.plantingMethod" class="input-solo"><option value="机插">机插</option><option value="直播">直播</option></select>
+                            </div>
+                            <div><label class="form-label">种植制度</label><input v-model="form.plantingSystem" type="text" class="input-solo"></div>
+
+                            <div class="col-span-2 mt-1 border-t border-gray-100 pt-3">
+                                <label class="form-label text-gray-500">前茬作物</label>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="form-label text-[11px] text-gray-400">前茬作物名称</label>
+                                        <input v-model="form.prevCrop" type="text" placeholder="前茬作物" class="input-solo">
+                                    </div>
+                                    <div>
+                                        <label class="form-label text-[11px] text-gray-400">前茬收获日期</label>
+                                        <input v-model="form.prevHarvestPeriod" type="date" class="input-solo font-mono text-sm" title="前茬收获日期">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="form-label">秸秆还田比例</label>
+                                <select v-model="form.strawReturn" class="input-solo">
+                                    <option value="2/3还田">2/3 还田</option><option value="全量还田">全量还田</option><option value="不还田">不还田</option>
+                                </select>
+                            </div>
+                            <div><label class="form-label">有机肥方案</label><input v-model="form.organicFertilizerType" type="text" class="input-solo" placeholder="如: 商品有机肥"></div>
+                        </div>
+                    </div>
+
+                    <details class="bg-white border border-gray-300 rounded-lg shadow-sm group">
+                        <summary class="px-5 py-3.5 font-bold text-gray-800 hover:bg-gray-50 flex justify-between items-center rounded-lg transition-colors border-b border-transparent group-open:border-gray-200">
+                            <span class="flex items-center"><i class="fa-solid fa-microchip text-gray-500 w-5"></i> 高阶计算参数 <span class="text-xs text-gray-400 font-normal ml-2 tracking-wide">(生物学特性/利用率系数)</span></span>
+                            <i class="fa-solid fa-chevron-down text-gray-400 text-sm transition-transform duration-300 group-open:rotate-180"></i>
+                        </summary>
+                        <div class="p-5 bg-gray-50/50 space-y-6 rounded-b-lg">
+
+                            <div>
+                                <h4 class="text-xs font-extrabold text-gray-400 uppercase tracking-widest mb-3 border-l-2 border-gray-300 pl-2">群体构成常数</h4>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div class="input-group"><span class="input-suffix w-16 justify-center">千粒重</span><input v-model="form.v_GW" type="number" step="0.1" class="input-core text-right font-mono"><span class="input-suffix">g</span></div>
+                                    <div class="input-group"><span class="input-suffix w-16 justify-center">基本苗</span><input v-model="form.v_OPD" type="number" step="0.1" class="input-core text-right font-mono"><span class="input-suffix text-[10px]">万/亩</span></div>
+                                    <div class="input-group"><span class="input-suffix w-16 justify-center">结实率</span><input v-model="form.v_ER" type="number" step="0.1" class="input-core text-right font-mono"><span class="input-suffix">%</span></div>
+                                    <div class="input-group"><span class="input-suffix w-16 justify-center">发芽率</span><input v-model="form.v_GR" type="number" step="0.1" class="input-core text-right font-mono"><span class="input-suffix">%</span></div>
+                                    <div class="input-group"><span class="input-suffix w-16 justify-center">成苗率</span><input v-model="form.v_SP" type="number" step="0.1" class="input-core text-right font-mono"><span class="input-suffix">%</span></div>
+                                    <div class="input-group"><span class="input-suffix w-16 justify-center">播种深</span><input v-model="form.sowingDepth" type="number" class="input-core text-right font-mono"><span class="input-suffix">cm</span></div>
+                                    <div class="input-group">
+                                        <span class="input-suffix w-16 justify-center">&gt;3叶数</span>
+                                        <input v-model="form.transplantLeafAbove3" type="number" class="input-core text-right font-mono">
+                                    </div>
+                                    <div class="input-group">
+                                        <span class="input-suffix w-16 justify-center">&lt;2叶数</span>
+                                        <input v-model="form.transplantLeafBelow2" type="number" class="input-core text-right font-mono">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="border-t border-gray-200 pt-5">
+                                <h4 class="text-xs font-extrabold text-gray-400 uppercase tracking-widest mb-3 border-l-2 border-gray-300 pl-2">肥料当季利用率（N/P/K）</h4>
+                                <div class="grid grid-cols-3 gap-3">
+                                    <div class="input-group"><span class="input-suffix w-8 justify-center font-bold text-blue-600">N</span><input v-model="form.chlorineUtilization" type="number" step="0.05" class="input-core px-1 text-center font-mono"></div>
+                                    <div class="input-group"><span class="input-suffix w-8 justify-center font-bold text-orange-600">P</span><input v-model="form.phosphorusUtilization" type="number" step="0.05" class="input-core px-1 text-center font-mono"></div>
+                                    <div class="input-group"><span class="input-suffix w-8 justify-center font-bold text-red-600">K</span><input v-model="form.potassiumUtilization" type="number" step="0.05" class="input-core px-1 text-center font-mono"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+
+                    <div class="h-2"></div>
+                </div>
+
+                <div class="p-4 border-t border-gray-200 bg-white shrink-0 shadow-[0_-10px_15px_-3px_rgba(0,0,0,0.05)] z-20">
+                    <button @click="generateReport" :disabled="loading" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-base font-bold py-3.5 px-4 rounded-lg shadow-md transition-all flex justify-center items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed transform active:scale-[0.98]">
+                        <div v-if="loading" class="spinner"></div>
+                        <i v-else class="fa-solid fa-file-pdf"></i>
+                        <span class="tracking-wide">{{ loading ? loadingButtonText : '运行算法并生成 PDF 处方' }}</span>
+                    </button>
+                    <div v-if="errorMsg" class="mt-3 text-sm text-red-600 bg-red-50 p-3 rounded border border-red-200 flex items-start shadow-sm">
+                        <i class="fa-solid fa-circle-exclamation mt-0.5 mr-2 shrink-0"></i>
+                        <span class="leading-snug">{{ errorMsg }}</span>
+                    </div>
+                </div>
+            </aside>
+
+            <section class="flex-1 bg-pdf_bg flex flex-col h-full relative overflow-hidden" style="background-color: #525659;">
+                <div class="h-12 bg-pdf_toolbar text-gray-300 px-4 flex justify-between items-center shadow-md z-30 shrink-0" style="background-color: #323639;">
+                    <div class="flex items-center gap-4">
+                        <span class="font-medium text-sm"><i class="fa-solid fa-file-pdf text-red-400 mr-2"></i> 处方报告预览 </span>
+                        <div class="h-4 w-px bg-gray-600"></div>
+                        <span v-if="result" class="text-xs font-mono bg-black/30 px-2 py-0.5 rounded text-gray-400">ID: {{ result.taskId }}</span>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <template v-if="result && !loading">
+                            <span class="text-xs text-emerald-400 mr-2"><i class="fa-solid fa-check mr-1"></i>渲染耗时 {{ formatElapsed(result.elapsedSeconds) }}</span>
+                            <a :href="result.jsonUrl" target="_blank" class="px-3 py-1.5 hover:bg-white/10 text-gray-300 text-xs rounded transition-colors flex items-center gap-1 border border-gray-600" title="查看原始 JSON">
+                                <i class="fa-solid fa-code"></i> JSON
+                            </a>
+                            <a :href="result.downloadUrl" target="_blank" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs rounded transition-colors shadow flex items-center gap-1" title="下载高质量 PDF" style="background-color: #059669;">
+                                <i class="fa-solid fa-download"></i> 下载原件
+                            </a>
+                        </template>
+                        <template v-else-if="loading">
+                            <span class="text-xs text-emerald-400 animate-pulse"><i class="fa-solid fa-circle-notch fa-spin mr-1"></i> PDF 引擎渲染中...</span>
+                        </template>
+                    </div>
+                </div>
+
+                <div class="flex-1 w-full relative overflow-y-auto">
+
+                    <div v-if="!result && !loading" class="min-h-full p-8 flex flex-col items-center justify-center" style="background: radial-gradient(ellipse at top right, #374151, #525659, #1f2937);">
+                        <div class="w-full" style="max-width: 896px;">
+                            <div class="flex items-center justify-between mb-8 p-6 rounded-2xl border border-gray-600 shadow-xl" style="background: rgba(31,41,55,0.6); backdrop-filter: blur(12px);">
+                                <div>
+                                    <h2 class="text-2xl font-extrabold text-white tracking-tight mb-2">
+                                        <i class="fa-solid fa-leaf text-emerald-400 mr-2"></i>等待核心引擎驱动...
+                                    </h2>
+                                    <p class="text-gray-400 text-sm">请在左侧面板配置田块、品种及产能参数，系统将基于作物生理模型为您推演严密的栽培与施肥处方报告。</p>
+                                </div>
+                                <div class="w-16 h-20 bg-gray-100 shadow-lg border border-gray-300 flex flex-col items-center justify-center shrink-0 rotate-6 transform hover:rotate-0 transition-transform rounded-sm ml-6">
+                                    <i class="fa-solid fa-file-pdf text-red-400 text-2xl"></i>
+                                    <div class="w-8 h-0.5 bg-gray-300 mt-2"></div>
+                                    <div class="w-6 h-0.5 bg-gray-300 mt-1"></div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-5">
+                                <div class="p-6 rounded-2xl border border-gray-600/50 shadow-lg transition-colors" style="background: rgba(31,41,55,0.8); backdrop-filter: blur(4px);">
+                                    <div class="w-12 h-12 bg-amber-500/20 text-amber-400 rounded-xl flex items-center justify-center text-xl mb-4 shadow-inner"><i class="fa-solid fa-scale-balanced"></i></div>
+                                    <h3 class="text-lg font-bold text-gray-200 mb-2">产量构成严密倒挤</h3>
+                                    <p class="text-sm text-gray-400 leading-relaxed">防范盲目高产，内置连乘方程严格推导群体基本苗、目标有效穗数与每穗粒数，确保底层 100% 闭环。</p>
+                                </div>
+                                <div class="p-6 rounded-2xl border border-gray-600/50 shadow-lg transition-colors" style="background: rgba(31,41,55,0.8); backdrop-filter: blur(4px);">
+                                    <div class="w-12 h-12 bg-emerald-500/20 text-emerald-400 rounded-xl flex items-center justify-center text-xl mb-4 shadow-inner"><i class="fa-solid fa-vial"></i></div>
+                                    <h3 class="text-lg font-bold text-gray-200 mb-2">NPK 养分平衡运筹</h3>
+                                    <p class="text-sm text-gray-400 leading-relaxed">扣除基础供氮后计算总氮，强制执行“磷肥基施”、“钾肥劈裂”农学铁律，生成精准阶段用肥量。</p>
+                                </div>
+                                <div class="p-6 rounded-2xl border border-gray-600/50 shadow-lg transition-colors" style="background: rgba(31,41,55,0.8); backdrop-filter: blur(4px);">
+                                    <div class="w-12 h-12 bg-blue-500/20 text-blue-400 rounded-xl flex items-center justify-center text-xl mb-4 shadow-inner"><i class="fa-solid fa-temperature-half"></i></div>
+                                    <h3 class="text-lg font-bold text-gray-200 mb-2">GDD 积温物候驱动</h3>
+                                    <p class="text-sm text-gray-400 leading-relaxed">结合时空历史气象数据，以有效积温 (GDD) 模型动态驱动水稻从播种到成熟的完整发育进程。</p>
+                                </div>
+                                <div class="p-6 rounded-2xl border border-gray-600/50 shadow-lg transition-colors" style="background: rgba(31,41,55,0.8); backdrop-filter: blur(4px);">
+                                    <div class="w-12 h-12 bg-cyan-500/20 text-cyan-400 rounded-xl flex items-center justify-center text-xl mb-4 shadow-inner"><i class="fa-solid fa-water"></i></div>
+                                    <h3 class="text-lg font-bold text-gray-200 mb-2">干湿交替水分管理</h3>
+                                    <p class="text-sm text-gray-400 leading-relaxed">匹配不同生育阶段水分敏感度，生成“浅水活棵、干湿交替”的精细化管水意见及估算 LAI 指标。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-if="loading" class="w-full min-h-full flex items-center justify-center p-6 bg-pdf_bg">
+                        <div class="w-full aspect-[1/1.414] bg-white shadow-[0_10px_30px_rgba(0,0,0,0.5)] relative overflow-hidden rounded-sm" style="max-width: 800px;">
+                            <div class="absolute inset-0 flex flex-col items-center justify-center bg-white/90 z-10">
+                                <div class="spinner-primary mb-6"></div>
+                                <h2 class="text-xl font-bold text-gray-800 mb-2">{{ progressTitle }}</h2>
+                                <p class="text-gray-500 text-sm mb-6">{{ progressSubtitle }}</p>
+                                <div class="w-72">
+                                    <div class="w-full h-1.5 rounded-full bg-gray-200 overflow-hidden">
+                                        <div class="h-full bg-emerald-500 transition-all duration-300" :style="{ width: `${progressState.progress || 0}%` }"></div>
+                                    </div>
+                                    <div class="mt-2 text-xs text-center font-mono text-emerald-600">> {{ progressState.message }}</div>
+                                </div>
+                            </div>
+                            <div class="scan-line z-20"></div>
+                        </div>
+                    </div>
+
+                    <div v-if="result && !loading" class="w-full h-full flex">
+                        <div v-if="previewError" class="w-full p-8 flex justify-center items-start">
+                            <div class="w-full max-w-[1000px] bg-white border border-red-200 rounded p-8">
+                                <h3 class="text-lg font-bold text-red-700 mb-2">PDF 预览加载失败</h3>
+                                <p>{{ previewError }}</p>
+                            </div>
+                        </div>
+                        <iframe v-else :src="result.pdfUrl" type="application/pdf" class="w-full h-full border-0 bg-gray-600"></iframe>
+                    </div>
+
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, onBeforeUnmount } = Vue;
+
+        createApp({
+            setup() {
+                const API_BASE_URL = (() => {
+                    const fromWindow = window.__API_BASE_URL__;
+                    if (typeof fromWindow === 'string' && fromWindow.trim()) return fromWindow.replace(/\/$/, '');
+                    return window.location.origin.replace(/\/$/, '');
+                })();
+                const apiBaseUrl = API_BASE_URL;
+
+                const form = reactive({
+                    location: "上海市", latitude: 31.2304, longitude: 121.4737, weatherStartYear: "常年", decisionField: "", prevHarvestPeriod: "2025-04-15", prevCrop: "小麦", plantingSystem: "单季稻", plantingMethod: "机插", avgYield3Years: 700, localMaxYield: 900, growthDays: 160, lodgingResistance: "高抗", riceQuality: "优", bphResistance: "高抗", blastResistance: "高抗", sheathBlightResistance: "中抗", stemborerResistance: "高抗", bacterialBlightResistance: "高抗", chlorineUtilization: 0.35, phosphorusUtilization: 0.20, potassiumUtilization: 0.40, sowingDepth: 3, strawReturn: "2/3还田", organicFertilizerType: "商品有机肥", breedingMethod: "机插穴盘育秧", seedlingRate: 0.8, emergenceRate: 0.9, transplantLeafAge: 3, transplantLeafAbove3: 0, transplantLeafBelow2: 0, plantingVariety: "南粳46", targetYield: 900, actualSowingDate: "2025-05-15", actualTransplantDate: "2025-06-15",
+                    v_SP: 98.0, v_GR: 90.0, v_ER: 85.0, v_GW: 25.0, v_OPD: 12.5
+                });
+
+                const loading = ref(false);
+                const result = ref(null);
+                const errorMsg = ref('');
+                const previewError = ref('');
+                const backendHealth = ref('checking');
+                const progressState = reactive({
+                    taskId: '', status: 'IDLE', statusLabel: '待启动', progress: 0,
+                    message: '', elapsedSeconds: null, startTime: null, endTime: null,
+                });
+                let progressTimer = null;
+
+                const revokePreviewUrl = () => {
+                    const currentUrl = result.value?.pdfUrl;
+                    if (currentUrl && String(currentUrl).startsWith('blob:')) URL.revokeObjectURL(currentUrl);
+                };
+
+                const stopProgressPolling = () => { if (progressTimer) { clearInterval(progressTimer); progressTimer = null; } };
+
+                const resetProgressState = () => {
+                    stopProgressPolling();
+                    progressState.taskId = ''; progressState.status = 'IDLE'; progressState.statusLabel = '待启动'; progressState.progress = 0;
+                    progressState.message = ''; progressState.elapsedSeconds = null; progressState.startTime = null; progressState.endTime = null;
+                };
+
+                const formatElapsed = (seconds) => {
+                    if (seconds === null || seconds === undefined || Number.isNaN(Number(seconds))) return '--';
+                    return `${Number(seconds).toFixed(1)}s`;
+                };
+
+                const healthText = Vue.computed(() => {
+                    if (backendHealth.value === 'ok') return 'Online';
+                    if (backendHealth.value === 'error') return 'Offline';
+                    return 'Checking...';
+                });
+
+                const healthBadgeClass = Vue.computed(() => {
+                    if (backendHealth.value === 'ok') return 'bg-emerald-50 border-emerald-200 text-emerald-700';
+                    if (backendHealth.value === 'error') return 'bg-red-50 border-red-200 text-red-700';
+                    return 'bg-amber-50 border-amber-200 text-amber-700';
+                });
+
+                const healthIconClass = Vue.computed(() => {
+                    if (backendHealth.value === 'ok') return 'fa-circle-check';
+                    if (backendHealth.value === 'error') return 'fa-triangle-exclamation';
+                    return 'fa-spinner fa-spin';
+                });
+
+                const loadingButtonText = Vue.computed(() => {
+                    if (!loading.value) return '运行算法并生成 PDF 处方';
+                    if (progressState.elapsedSeconds !== null) return `引擎渲染中 (${formatElapsed(progressState.elapsedSeconds)})`;
+                    return '引擎渲染中...';
+                });
+
+                const progressTitle = Vue.computed(() => {
+                    if (progressState.status === 'FAILED') return '渲染失败';
+                    if (progressState.progress >= 90) return '正在合成最终文档';
+                    return 'PDF 渲染引擎执行中';
+                });
+
+                const progressSubtitle = Vue.computed(() => {
+                    if (progressState.message) return progressState.message;
+                    return '正在将农学推演结果格式化为 PDF 文件...';
+                });
+
+                const checkBackendHealth = async () => {
+                    try {
+                        const response = await fetch(`/api/v1/health`, { cache: 'no-store' });
+                        backendHealth.value = response.ok ? 'ok' : 'error';
+                    } catch (error) { backendHealth.value = 'error'; }
+                };
+
+                checkBackendHealth();
+
+                window.addEventListener('beforeunload', () => { stopProgressPolling(); revokePreviewUrl(); });
+                onBeforeUnmount(() => { stopProgressPolling(); revokePreviewUrl(); });
+
+                const fetchTaskArtifacts = async (taskPayload) => {
+                    // 后端返回的下载地址通常以 /api/... 开头，这里统一使用相对路径，避免写死域名/IP。
+                    const rawPdfUrl = `${taskPayload.pdf_download_url}`;
+                    const rawJsonUrl = `${taskPayload.json_result_url}`;
+
+                    let safePdfUrl = rawPdfUrl;
+                    let artifactPreviewError = '';
+
+                    try {
+                        const pdfRes = await fetch(rawPdfUrl, { cache: 'no-store' });
+                        if (!pdfRes.ok) {
+                            let detail = `PDF 下载失败 (HTTP ${pdfRes.status})`;
+                            try {
+                                const errJson = await pdfRes.clone().json();
+                                detail = errJson.detail || errJson.message || detail;
+                            } catch (_) {
+                                try {
+                                    const errText = (await pdfRes.text()).trim();
+                                    if (errText) detail = errText;
+                                } catch (_) {}
+                            }
+                            throw new Error(detail);
+                        }
+
+                        const contentType = String(pdfRes.headers.get('content-type') || '').toLowerCase();
+                        if (!contentType.includes('application/pdf')) {
+                            let detail = `PDF 响应类型异常: ${contentType || 'unknown'}`;
+                            try {
+                                const errJson = await pdfRes.clone().json();
+                                detail = errJson.detail || errJson.message || detail;
+                            } catch (_) {}
+                            throw new Error(detail);
+                        }
+
+                        const blob = await pdfRes.blob();
+                        if (!blob || !blob.size) throw new Error('PDF 文件为空，无法预览');
+                        safePdfUrl = URL.createObjectURL(blob);
+                    } catch (e) {
+                        artifactPreviewError = e?.message || 'PDF 预览加载失败';
+                    }
+
+                    try {
+                        const jsonRes = await fetch(rawJsonUrl, { cache: 'no-store' });
+                        if (!jsonRes.ok) {
+                            let detail = `JSON 下载失败 (HTTP ${jsonRes.status})`;
+                            try {
+                                const errJson = await jsonRes.clone().json();
+                                detail = errJson.detail || errJson.message || detail;
+                            } catch (_) {
+                                try {
+                                    const errText = (await jsonRes.text()).trim();
+                                    if (errText) detail = errText;
+                                } catch (_) {}
+                            }
+                            if (!artifactPreviewError) artifactPreviewError = detail;
+                        }
+                    } catch (e) {
+                        if (!artifactPreviewError) artifactPreviewError = e?.message || 'JSON 结果加载失败';
+                    }
+
+                    return {
+                        taskId: taskPayload.task_id,
+                        pdfUrl: safePdfUrl,
+                        downloadUrl: rawPdfUrl,
+                        jsonUrl: rawJsonUrl,
+                        previewReady: String(safePdfUrl).startsWith('blob:'),
+                        previewError: artifactPreviewError,
+                    };
+                };
+
+                const pollTaskProgress = async (taskId) => {
+                    const response = await fetch(`/api/progress/${taskId}`, { cache: 'no-store' });
+                    const payload = await response.json();
+                    if (!response.ok || payload.code !== 200 || !payload.data) throw new Error(payload.message || payload.msg || '获取进度失败');
+
+                    const data = payload.data;
+                    const rawStatus = String(data.status || 'RUNNING').toUpperCase();
+                    const normalizedStatus = ['SUCCESS', 'COMPLETED', 'DONE'].includes(rawStatus) ? 'SUCCESS' : (['FAILED', 'ERROR'].includes(rawStatus) ? 'FAILED' : 'RUNNING');
+
+                    progressState.taskId = taskId; progressState.status = normalizedStatus;
+                    progressState.statusLabel = normalizedStatus === 'SUCCESS' ? '已完成' : (normalizedStatus === 'FAILED' ? '失败' : '执行中');
+                    progressState.progress = Number(data.progress || 0);
+                    progressState.message = data.message || payload.msg || '';
+                    progressState.elapsedSeconds = data.elapsed_seconds ?? null;
+
+                    if (normalizedStatus === 'SUCCESS') {
+                        stopProgressPolling();
+                        if (!data.pdf_download_url || !data.json_result_url || !data.report_id) {
+                            throw new Error('任务已完成，但后端未返回 PDF/JSON 下载地址');
+                        }
+                        const artifacts = await fetchTaskArtifacts({
+                            task_id: taskId,
+                            report_id: data.report_id,
+                            pdf_download_url: data.pdf_download_url,
+                            json_result_url: data.json_result_url,
+                        });
+                        previewError.value = artifacts.previewError || '';
+                        result.value = { ...artifacts, elapsedSeconds: progressState.elapsedSeconds };
+                        loading.value = false;
+                        return;
+                    }
+
+                    if (normalizedStatus === 'FAILED') {
+                        stopProgressPolling(); loading.value = false;
+                        errorMsg.value = data.error || payload.message || payload.msg || '任务失败';
+                    }
+                };
+
+                const generateReport = async () => {
+                    loading.value = true; errorMsg.value = ''; previewError.value = ''; resetProgressState(); revokePreviewUrl(); result.value = null;
+
+                    // 构造给后端的参数
+                    const payload = {
+                        location: form.location, latitude: form.latitude, longitude: form.longitude, weatherStartYear: form.weatherStartYear, decisionField: form.decisionField, prevHarvestPeriod: form.prevHarvestPeriod, prevCrop: form.prevCrop, plantingSystem: form.plantingSystem, plantingMethod: form.plantingMethod, avgYield3Years: form.avgYield3Years, localMaxYield: form.localMaxYield, growthDays: form.growthDays, lodgingResistance: form.lodgingResistance, riceQuality: form.riceQuality, bphResistance: form.bphResistance, blastResistance: form.blastResistance, sheathBlightResistance: form.sheathBlightResistance, stemborerResistance: form.stemborerResistance, bacterialBlightResistance: form.bacterialBlightResistance, chlorineUtilization: form.chlorineUtilization, phosphorusUtilization: form.phosphorusUtilization, potassiumUtilization: form.potassiumUtilization, sowingDepth: form.sowingDepth, strawReturn: form.strawReturn, organicFertilizerType: form.organicFertilizerType, breedingMethod: form.breedingMethod, seedlingRate: form.seedlingRate, emergenceRate: form.emergenceRate, transplantLeafAge: form.transplantLeafAge, transplantLeafAbove3: form.transplantLeafAbove3, transplantLeafBelow2: form.transplantLeafBelow2, plantingVariety: form.plantingVariety, targetYield: form.targetYield, actualSowingDate: form.actualSowingDate, actualTransplantDate: form.actualTransplantDate,
+                        varietyParams: { SP: form.v_SP, GR: form.v_GR, ER: form.v_ER, GW: form.v_GW, OPD: form.v_OPD },
+                        options: { enable_diagnostics: true, strict_weather: false, fertilizer_ratios: { strict: false, npk_ratio: { N: 1, P2O5: 0.45, K2O: 0.8 }, phase_ratio: { 基施: 0.4, 分蘖肥: 0.35, 穗肥: 0.25 } } },
+                        nutrient_utilization_rates: { N: form.chlorineUtilization, P: form.phosphorusUtilization, K: form.potassiumUtilization }
+                    };
+
+                    try {
+                        // 发起请求到刚修正的真实异步接口
+                        const response = await fetch(`/api/full-plan/pdf/save`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                        const data = await response.json();
+
+                        if (response.ok && data.code === 200 && data.data) {
+                            progressState.taskId = data.data.task_id; progressState.status = 'RUNNING'; progressState.message = '引擎已接单...';
+                            await pollTaskProgress(data.data.task_id);
+                            if (!loading.value) return;
+                            progressTimer = setInterval(() => { pollTaskProgress(data.data.task_id).catch(err => { stopProgressPolling(); loading.value = false; errorMsg.value = err.message; }); }, 1200);
+                        } else {
+                            // 【核心修复】：全面解析 FastAPI 的 detail 或 message，不再只显示“生成失败”
+                            let errText = data.detail || data.message || data.msg || `后端处理失败 (HTTP 状态码: ${response.status})`;
+                            if (typeof errText !== 'string') errText = JSON.stringify(errText);
+                            errorMsg.value = errText;
+                            loading.value = false;
+                        }
+                    } catch (error) {
+                        errorMsg.value = `网络请求失败，请检查服务器 API 是否运行或网络是否通畅。错误: ${error.message}`;
+                        loading.value = false;
+                    }
+                };
+
+                // 启动时检查 CSS 是否加载失败
+                setTimeout(() => {
+                    if (typeof tailwind === 'undefined') {
+                        console.warn("注意：Tailwind CDN 被拦截，已启用本地防塌陷 CSS 保底引擎。");
+                    }
+                }, 3000);
+
+                return { form, loading, result, errorMsg, previewError, generateReport, apiBaseUrl, healthText, healthBadgeClass, healthIconClass, progressState, loadingButtonText, progressTitle, progressSubtitle, formatElapsed };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
+

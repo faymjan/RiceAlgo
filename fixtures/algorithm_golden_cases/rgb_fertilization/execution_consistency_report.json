@@ -1,0 +1,110 @@
+{
+  "case_id": "rgb_case_001",
+  "execution_mode": "real",
+  "request_sha256": "dc9e2152577cb5b265bbeedc47be46dae3e09146384514d8b44413e8b87c375c",
+  "input_asset_sha256": "9cd887ae181e8fa9d7238bc2b89a5fb0e1cf2f5505a59518ef7a284b59708be6",
+  "algorithm_version": "0.1.0",
+  "rgb_source_checkpoint": "5f027395db1c76fe0bff0834a23e1d437e3f7581",
+  "algorithm_repository_head_at_execution": "5f027395db1c76fe0bff0834a23e1d437e3f7581",
+  "algorithm_worktree_dirty_at_execution": true,
+  "rgb_relevant_files_frozen": true,
+  "key_source_files": [
+    "rgb_fertilizer/web_app.py",
+    "rgb_fertilizer/prescription_service.py",
+    "rgb_fertilizer/processing.py",
+    "rgb_fertilizer/requirements.txt"
+  ],
+  "key_source_file_sha256": "cfcdeadccabdbe11ddbb04296a15482d1c4c4129465ac62be9cee3e4894821cd",
+  "classification_mode": "equal",
+  "aoi_audit": {
+    "aoi_submitted": false,
+    "submitted_aoi_original_content": null,
+    "requested_aoi_area_ha": null,
+    "aoi_raster_intersection_area_ha": null,
+    "processing_boundary_source": "AUTO_RGB_VALID_MASK_AND_EXG_CROP_MASK",
+    "is_manual_field_boundary": false
+  },
+  "area_audit": {
+    "raster_footprint_area_ha": 65.23223043556945,
+    "raster_valid_pixel_area_ha": 51.96747741003928,
+    "submitted_aoi_area_ha": null,
+    "aoi_raster_intersection_area_ha": null,
+    "output_grid_footprint_area_ha": 64.986127084589,
+    "processed_valid_area_ha": 46.579341129162366,
+    "prescription_output_area_ha": 46.579341129162366,
+    "algorithm_reported_area_ha": 46.579341129162366,
+    "legacy_area_field_maps_to": "algorithm_reported_area_ha",
+    "area_definition": "AUTO_RGB_EXG_VALID_PRESCRIPTION_PIXELS_ON_OUTPUT_GRID_NO_SUBMITTED_AOI",
+    "area_consistency_status": "EXPLAINED_SUBSET",
+    "output_area_measurement_method": "CRS_GRID_FOOTPRINT",
+    "source_valid_mask_basis": "ALPHA_NONZERO",
+    "processed_valid_pixel_count": 676895,
+    "prescription_output_pixel_count": 676895
+  },
+  "historical_area_correction": {
+    "historical_algorithm_reported_area_ha": 0.16181146884235173,
+    "historical_pre_scale_work_grid_area_ha": 64.72458753694067,
+    "historical_scale_factor": 0.0025,
+    "historical_mode": "auto_5cm_per_pixel_fallback",
+    "historical_status": "CALCULATION_ERROR",
+    "finding": "The historical service multiplied an already georeferenced WGS84 work-grid area by a guessed 0.05m x 0.05m scale. The value was not an AOI, valid source area, or prescription area.",
+    "paper_quantitative_use_allowed": false
+  },
+  "rate_audit": {
+    "fertilization_levels": [650.902391516644, 674.4279280952785, 697.953464673913],
+    "average_rate": 674.989013671875,
+    "average_rate_kg_per_mu": 44.999267578125,
+    "rate_basis": "fertilizer_product_mass_per_area",
+    "nutrient_or_product": "PRODUCT",
+    "product": "urea",
+    "nitrogen_percent": 46.0,
+    "unit": "kg/ha",
+    "mean_pure_nitrogen_rate": 310.4949645996094,
+    "nitrogen_unit": "kg N/ha",
+    "conversion_source": "product_rate_kg_per_ha = nitrogen_rate_kg_N_per_ha / (nitrogen_percent / 100); 1 ha = 15 Chinese mu"
+  },
+  "corrected_runs": [
+    {
+      "task_id": "41107062ac3247468aca4b925539b3ff",
+      "task_basename": "nyygfx_20260806042130_rgb",
+      "runtime_seconds": 108.18,
+      "result_status": "success",
+      "metadata_sha256": "97cb6ba18a80faf590eb112917430444f00e146f85a72868afea729160a3cb70",
+      "result_metadata_sha256": "4884e5475bd2a35ea21eef04884022e620ca714b83263aceea3f6962e340ec6b"
+    },
+    {
+      "task_id": "6fa72e54313a4666a7dee76eafc2b52b",
+      "task_basename": "nyygfx_20260806042317_rgb",
+      "runtime_seconds": 114.003,
+      "result_status": "success",
+      "metadata_sha256": "9961ab1ce379f2ebf7ffbc9ac1cb8e3c725baeeb99eb19671793e6b103c3bdcc",
+      "result_metadata_sha256": "2342471c76e6fc441bffedb992390a688ce82637cc0793558893ffc3d919f2ba"
+    }
+  ],
+  "core_result": {
+    "fertilization_levels_kg_product_per_ha": [650.902391516644, 674.4279280952785, 697.953464673913],
+    "thresholds": [666.5860799153646, 682.2697550455729],
+    "average_rate_kg_product_per_ha": 674.989013671875,
+    "algorithm_reported_area_ha": 46.579341129162366,
+    "prescription_value_counts": {
+      "0.0": 267489,
+      "650.9024047851562": 44700,
+      "674.4279174804688": 570359,
+      "697.9534912109375": 61836
+    },
+    "fertilizer_raster_sha256": "a5fd03c7a4a49e610968fdc8d8cae4cac2a91d43fef70e44cbfaa9169248a486",
+    "nitrogen_raster_sha256": "739416de51aad934764932ffdb4511a9f29e17d7b1c9ef716d842908dcfa483f",
+    "artifact_types": ["image/tiff", "image/png", "application/json", "application/pdf", "application/zip"]
+  },
+  "core_result_sha256": "fcdc187ab588e5b72c144c3073524131f18c16c4e9dbdbace171d0db7e2831c9",
+  "allowed_differences_observed": ["task_id", "timestamps", "runtime_seconds", "metadata_sha256", "report_pdf_sha256", "result_zip_sha256"],
+  "core_numeric_outputs_unchanged_from_historical_run": true,
+  "area_result_changed_from_historical_run": true,
+  "golden_rerun_required": true,
+  "golden_rerun_performed": true,
+  "consistent": true,
+  "provenance_status": "PARTIALLY_CONFIRMED",
+  "source_origin_status": "UNRESOLVED",
+  "modality_confirmed": true,
+  "scientific_validation_status": "LIMITED"
+}

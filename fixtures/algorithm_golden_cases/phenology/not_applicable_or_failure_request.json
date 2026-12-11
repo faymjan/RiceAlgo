@@ -1,0 +1,1 @@
+{"weather":{"dates":["2026-06-01"],"tmax":[30,31],"tmin":[20]},"dates":{"sowing_date":"2026-06-01"},"variety_params":{"params":[1,1,1,1,1,1,1,1,1,1,1]},"_expected_http":400,"_expected_status":"execution_failed","_reason":"天气数组长度不一致"}

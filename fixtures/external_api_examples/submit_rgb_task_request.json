@@ -1,0 +1,22 @@
+{
+  "_comment": "RGB 处方提交使用 multipart/form-data，此 JSON 展示字段含义",
+  "_endpoint": "POST https://rgb.rice.vin/api/start-prescription",
+  "_content_type": "multipart/form-data",
+  "fields": {
+    "file": "<binary: 无人机 RGB GeoTIFF，EPSG:4326 或 EPSG:32650>",
+    "mode": "single_upload",
+    "zone_count": 4,
+    "min_area_ha": 0.1
+  },
+  "_example_curl": "curl -X POST -H 'X-API-Key: YOUR_KEY' -F 'file=@field_rgb.tif' -F 'mode=single_upload' -F 'zone_count=4' https://rgb.rice.vin/api/start-prescription",
+  "_expected_response": {
+    "code": 200,
+    "data": {
+      "task_id": "rgb_20260607_b4c1d2",
+      "algorithm_key": "rgb_fertilizer_prescription",
+      "status": "pending",
+      "submitted_at": "2026-06-07T09:00:00Z"
+    },
+    "msg": "success"
+  }
+}

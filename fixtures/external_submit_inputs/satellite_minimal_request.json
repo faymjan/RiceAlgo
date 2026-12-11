@@ -1,0 +1,22 @@
+{
+  "_note": "最小可用卫星遥感处方提交请求。必填字段：aoi_geojson（GeoJSON Polygon）、date_start、date_end（YYYY-MM-DD）。注意：提交后会触发真实 Sentinel-2 检索，请勿在生产环境随意调用。",
+  "_endpoint": "POST /api/gen-rx-from-auto",
+  "_content_type": "application/json",
+  "aoi_geojson": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [119.82, 31.36],
+        [119.84, 31.36],
+        [119.84, 31.38],
+        [119.82, 31.38],
+        [119.82, 31.36]
+      ]
+    ]
+  },
+  "date_start": "2026-05-01",
+  "date_end": "2026-05-07",
+  "max_cloud_cover": 20,
+  "crop_type": "rice",
+  "DAT": 30
+}

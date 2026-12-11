@@ -1,0 +1,13 @@
+const $ = id => document.getElementById(id);
+let taskId = null;
+let timer = null;
+const labels = {sowing:'播种',emergence:'出苗',transplanting:'移栽',tillering:'分蘖',jointing:'拔节',booting:'孕穗',heading:'抽穗',flowering:'开花',filling:'灌浆',maturity:'成熟'};
+async function api(path, options={}) { const r=await fetch(path,options); const body=await r.json(); if(!r.ok||body.code!==200) throw new Error(body.msg||body.message||`HTTP ${r.status}`); return body.data; }
+async function bootstrap(){try{const [h,v]=await Promise.all([api('/api/health'),api('/api/version')]);$('service-status').textContent=h.status==='READY'?'服务就绪':'服务未就绪';$('version').textContent=`Tool Contract V${v.tool_contract_version} · ${v.tool_version}`;}catch(e){$('service-status').textContent='服务检查失败';}}
+function payload(){const weather=JSON.parse($('weather').value);const params=$('variety-params').value.split(',').map(v=>Number(v.trim()));if(params.length!==11||params.some(Number.isNaN))throw new Error('品种参数必须是 11 个数字');return {weather,dates:{sowing_date:$('sowing-date').value,transplanting_date:$('transplanting-date').value||null},variety_params:{params},metadata:{parameter_status:'needs_parameter_confirmation'}};}
+function showResult(data){const dates=data.phenology_dates||{};$('result').innerHTML=`<div class="stage-grid">${Object.entries(labels).map(([k,v])=>`<div class="stage"><strong>${v}</strong><span>${dates[k]||'未触发'}</span></div>`).join('')}</div>${(data.warnings||[]).map(w=>`<p>⚠ ${w}</p>`).join('')}`;}
+async function poll(){if(!taskId)return;try{const t=await api(`/api/tasks/${taskId}`);$('progress').value=t.progress_percent||0;$('progress-message').textContent=`${t.status} · ${t.message||''}`;if(t.status==='SUCCEEDED'){clearInterval(timer);showResult(await api(`/api/tasks/${taskId}/result`));finish();}else if(['FAILED','CANCELLED'].includes(t.status)){clearInterval(timer);$('result').textContent=t.error||t.message;finish();}}catch(e){$('progress-message').textContent=e.message;}}
+function finish(){$('run').disabled=false;$('cancel').disabled=true;}
+$('task-form').addEventListener('submit',async e=>{e.preventDefault();try{$('run').disabled=true;$('result').textContent='正在预测…';const data=await api('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload())});taskId=data.task_id;$('cancel').disabled=false;await poll();timer=setInterval(poll,500);}catch(err){finish();$('result').textContent=err.message;}});
+$('cancel').addEventListener('click',async()=>{if(!taskId)return;try{await api(`/api/tasks/${taskId}/cancel`,{method:'POST'});$('progress-message').textContent='取消请求已接收，正在安全停止…';}catch(e){$('progress-message').textContent=e.message;}});
+bootstrap();

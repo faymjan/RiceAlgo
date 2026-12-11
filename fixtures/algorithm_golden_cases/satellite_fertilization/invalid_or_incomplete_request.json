@@ -1,0 +1,1 @@
+{"method":"multipart/form-data","endpoint":"/api/gen-rx-from-upload","files":{},"fields":{},"_expected_http":400,"_expected_native_code":"PARAM_INVALID","_expected_status":"input_incomplete"}

@@ -1,0 +1,1 @@
+{"method":"multipart/form-data","endpoint":"/api/start-prescription","files":{"image":"fixtures/algorithm_golden_cases/rgb_fertilization/README.md"},"fields":{"levels":3},"_expected_status":"invalid_file","_reason":"非影像文件"}

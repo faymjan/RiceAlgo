@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rice.vin/schemas/unified-tool-request-v1.json",
+  "title": "Rice Unified Tool Request V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tool_contract_version", "request_id", "tool_id", "context", "inputs", "parameters", "execution", "client_metadata"],
+  "properties": {
+    "tool_contract_version": {"const": "1"},
+    "request_id": {"type": "string", "minLength": 1},
+    "tool_id": {
+      "enum": ["cultivation", "phenology", "rgb_fertilization", "multispectral_fertilization", "satellite_fertilization"]
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "farm_id": {"type": ["string", "null"]},
+        "field_id": {"type": ["string", "null"]},
+        "season_id": {"type": ["string", "null"]},
+        "observation_date": {"type": ["string", "null"], "format": "date"},
+        "growth_stage": {"type": ["string", "null"]},
+        "location": {"type": ["object", "null"]}
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/asset"}
+    },
+    "parameters": {"type": "object"},
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "priority", "resource_profile", "idempotency_key"],
+      "properties": {
+        "mode": {"enum": ["SYNC", "ASYNC"]},
+        "priority": {"enum": ["LOW", "NORMAL", "HIGH"]},
+        "resource_profile": {"type": "string", "minLength": 1},
+        "idempotency_key": {"type": "string", "minLength": 16}
+      }
+    },
+    "client_metadata": {"type": "object"}
+  },
+  "$defs": {
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset_id", "asset_type"],
+      "properties": {
+        "asset_id": {"type": "string", "minLength": 1},
+        "asset_type": {
+          "enum": ["UAV_RGB_ORTHOMOSAIC", "UAV_MULTISPECTRAL_ORTHOMOSAIC", "SATELLITE_SCENE", "FIELD_BOUNDARY", "STRUCTURED_AGRONOMIC_INPUT"]
+        },
+        "reference": {"type": ["string", "object", "null"]},
+        "crs": {"type": ["string", "null"]},
+        "bounds": {"type": ["array", "object", "null"]},
+        "resolution": {"type": ["number", "array", "null"]},
+        "bands": {"type": ["array", "object", "null"]},
+        "nodata": {"type": ["number", "string", "null"]},
+        "acquired_at": {"type": ["string", "null"]},
+        "source": {"type": ["string", "null"]},
+        "checksum": {"type": ["string", "null"]},
+        "sha256": {"type": ["string", "null"]},
+        "size_bytes": {"type": ["integer", "null"], "minimum": 0},
+        "content_type": {"type": ["string", "null"]},
+        "provenance": {"type": ["object", "null"]}
+      }
+    }
+  }
+}

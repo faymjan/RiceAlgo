@@ -1,0 +1,34 @@
+ARG BASE_IMAGE=python:3.11.10-slim-bookworm@sha256:840e180ebcc6e5c8efab209c43f5e40fd2af98cb49db5c7103c90539c56bb30e
+FROM ${BASE_IMAGE}
+ARG GIT_COMMIT=unknown
+ARG PLATFORM_RELEASE=dev
+ARG PACKAGING_COMMIT=unknown
+LABEL org.opencontainers.image.source="https://github.com/faymjan/rice-algorithms" \
+      org.opencontainers.image.revision="${GIT_COMMIT}" \
+      org.opencontainers.image.version="${PLATFORM_RELEASE}" \
+      com.smart-rice.packaging.commit="${PACKAGING_COMMIT}"
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app \
+    ALGORITHM_GIT_COMMIT=${GIT_COMMIT} PLATFORM_RELEASE=${PLATFORM_RELEASE} \
+    IMAGE_PACKAGING_PROVENANCE=${PACKAGING_COMMIT}
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 libgl1 libglib2.0-0 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY uav_multispectral_fertilizer/requirements.txt /app/uav_multispectral_fertilizer/requirements.txt
+RUN python -m pip install --no-cache-dir --disable-pip-version-check -r /app/uav_multispectral_fertilizer/requirements.txt
+COPY algorithm_runtime /app/algorithm_runtime
+# The frozen 31e03e13 source predates immutable build-identity fallback.
+# Supply the clean packaging worktree with:
+#   --build-context packaging=<worktree at PACKAGING_COMMIT>
+# This replaces identity plumbing only; algorithm science remains from GIT_COMMIT.
+COPY --from=packaging /algorithm_runtime/runtime_identity.py /app/algorithm_runtime/runtime_identity.py
+COPY uav_multispectral_fertilizer /app/uav_multispectral_fertilizer
+RUN useradd --system --uid 10001 appuser \
+    && mkdir -p /srv/rice-algorithms/temp /app/uav_multispectral_fertilizer/resources/input /app/uav_multispectral_fertilizer/resources/outputs \
+    && chown -R appuser:appuser /app /srv/rice-algorithms
+USER 10001
+WORKDIR /app/uav_multispectral_fertilizer
+EXPOSE 18255
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:18255/api/health', timeout=3).read()"
+CMD ["python", "-m", "uvicorn", "web_app:app", "--host", "0.0.0.0", "--port", "18255", "--no-access-log"]

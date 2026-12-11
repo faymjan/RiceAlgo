@@ -1,0 +1,35 @@
+{
+  "_comment": "外部系统可见的 artifact 字段（storage_uri 已移除）",
+  "_endpoint": "GET /api/external/algorithm-results/{job_id}",
+  "artifact_id": "3f7a2b1c-4e5d-6f7a-8b9c-0d1e2f3a4b5c",
+  "job_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "algorithm_key": "rice_cultivation_plan",
+  "artifact_type": "report_pdf",
+  "file_name": "cultivation_plan_20260607.pdf",
+  "mime_type": "application/pdf",
+  "size_bytes": 524288,
+  "checksum_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "is_primary": true,
+  "visibility": "client",
+  "public_download_path": "/api/external/algorithm-artifacts/3f7a2b1c-4e5d-6f7a-8b9c-0d1e2f3a4b5c/download",
+  "_fields_never_returned_to_external": [
+    "storage_uri",
+    "storage_backend",
+    "storage_bucket",
+    "storage_key"
+  ],
+  "_download_example": {
+    "url": "https://hub.rice.vin/api/external/algorithm-artifacts/3f7a2b1c-4e5d-6f7a-8b9c-0d1e2f3a4b5c/download",
+    "method": "GET",
+    "headers": {
+      "X-API-Key": "ricekey_YOUR_KEY"
+    },
+    "response_headers": {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": "attachment; filename=\"cultivation_plan_20260607.pdf\"",
+      "Content-Length": "524288",
+      "X-Artifact-Id": "3f7a2b1c-4e5d-6f7a-8b9c-0d1e2f3a4b5c",
+      "X-Algorithm-Key": "rice_cultivation_plan"
+    }
+  }
+}
