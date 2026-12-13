@@ -5,6 +5,11 @@
 
 Project Contributor · Algorithm Integration & Research Validation / 项目参与者 · 算法集成与研究验证
 
+[![Stars](https://img.shields.io/github/stars/faymjan/rice-algorithms-public?style=for-the-badge)](https://github.com/faymjan/rice-algorithms-public/stargazers) [![Forks](https://img.shields.io/github/forks/faymjan/rice-algorithms-public?style=for-the-badge)](https://github.com/faymjan/rice-algorithms-public/network/members) [![Issues](https://img.shields.io/github/issues/faymjan/rice-algorithms-public?style=for-the-badge)](https://github.com/faymjan/rice-algorithms-public/issues) [![PRs](https://img.shields.io/github/issues-pr/faymjan/rice-algorithms-public?style=for-the-badge)](https://github.com/faymjan/rice-algorithms-public/pulls) ![License: see repo](https://img.shields.io/badge/license-see%20repo-lightgrey?style=for-the-badge)
+
+> **For developers | 面向开发者**：一个「算法服务化」的规范化样例——统一输入输出契约、任务生命周期、产物来源与可复现实验，并含可跑的契约测试与合成 golden fixture。
+> A service-oriented algorithm layer: standardized contracts, task lifecycle, artifact provenance and reproducible evaluation, with runnable contract tests and synthetic golden fixtures.
+
 ## Project overview | 项目概览
 
 Rice Algorithms organizes professional agricultural computation into service interfaces, with standardized inputs, task lifecycles, result delivery, and artifact management. It supports downstream business applications and agent workflows.
@@ -72,3 +77,39 @@ Consistent service contracts, controlled execution, artifact verification, repro
 - **IP notice / 权属说明**: 源码公开由仓库所有者本人授权用于求职作品集展示；如涉及学校、导师或项目合作方的权属/专利约定，由作者自行确认并承担相应责任。
 
 This snapshot is a portfolio showcase, not a production deployment source. / 本快照用于求职展示，不作为生产部署来源。
+
+## Why this project matters / 值得关注的原因
+
+- **Service contracts / 服务契约**：把栽培、RGB/多光谱/卫星遥感、生育期等专业计算统一为可校验的服务接口。
+- **Runnable tests / 可运行测试**：隔离环境下 10 项契约测试通过、52/52 合成 JSON fixture 校验通过，可本地复现。
+- **Reproducibility / 可复现**：明确区分特定条件下的研究复现记录与生产农艺结论，不夸大科学有效性。
+
+## Screenshots & live demo / 界面与在线演示
+
+> This is a **de-identified source snapshot**. It intentionally contains no screenshots with real business/user data, and none are fabricated here. The architecture is illustrated by the Mermaid diagram above; use the live entry to see the real product UI.
+> 本仓库是**脱敏源码快照**，按合规要求不含含真实业务/用户数据的截图，也不在此伪造演示画面。架构见上方 Mermaid 图，真实界面请通过在线入口查看。
+
+- **Related live platform / 关联在线平台**: https://shhrice.cn/
+- **Run locally / 本地运行**: see *Quick start* above; use only the included synthetic samples / 仅使用内置合成样例。
+
+## Contributing / 贡献指南
+
+Contributions and discussions are welcome:
+
+- **Issues**: report a reproducible bug, ask a question, or propose an improvement. Please do **not** paste real credentials, personal data, or restricted research assets. / 提交可复现的问题、提问或改进建议；请勿粘贴真实凭据、个人信息或受限科研资产。
+- **Forks**: fork freely for learning, adaptation, or experiments. This is the most welcome form of reuse. / 欢迎自由 Fork 用于学习、改造与实验。
+- **Pull requests**: small, focused fixes to this snapshot are welcome. Keep changes consistent with the de-identified scope. / 欢迎针对本快照的小型、聚焦修复，保持脱敏范围一致。
+- Related original research repositories remain **private** with full history; they are not part of this snapshot. / 原始科研仓保持完整历史与私有状态，不在本快照范围内。
+
+## Support this project / 支持项目
+
+If this project helps you, please **⭐ Star** the repo and consider forking it for your own experiments. Stars and issues are the main signal that keeps this project maintained — no fake engagement is used or requested. / 如果本项目对你有帮助，欢迎 **⭐ Star** 并 Fork 用于自己的实践；Star 与 Issue 是维持项目维护的主要信号，本项目不使用也不要求任何虚假互动。
+
+## License / 许可
+
+No open-source license is granted for this snapshot. Source is published as a portfolio showcase; research/third-party rights must be confirmed by the author. See *About this snapshot*.
+中文：本快照未授予开源许可证，仅用于作品集展示；再使用需作者许可，第三方/科研成果权属由作者自行确认。
+
+---
+
+*Bilingual README · Maintained by [@faymjan](https://github.com/faymjan) · Star ⭐ if useful*
