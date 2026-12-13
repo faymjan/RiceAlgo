@@ -5,7 +5,7 @@
 
 Project Contributor · Algorithm Integration & Research Validation / 项目参与者 · 算法集成与研究验证
 
-[![Stars](https://img.shields.io/github/stars/faymjan/rice-algorithms-public?style=for-the-badge)](https://github.com/faymjan/rice-algorithms-public/stargazers) [![Forks](https://img.shields.io/github/forks/faymjan/rice-algorithms-public?style=for-the-badge)](https://github.com/faymjan/rice-algorithms-public/network/members) [![Issues](https://img.shields.io/github/issues/faymjan/rice-algorithms-public?style=for-the-badge)](https://github.com/faymjan/rice-algorithms-public/issues) [![PRs](https://img.shields.io/github/issues-pr/faymjan/rice-algorithms-public?style=for-the-badge)](https://github.com/faymjan/rice-algorithms-public/pulls) ![License: see repo](https://img.shields.io/badge/license-see%20repo-lightgrey?style=for-the-badge)
+[![Stars](https://img.shields.io/github/stars/faymjan/RiceAlgo?style=for-the-badge)](https://github.com/faymjan/RiceAlgo/stargazers) [![Forks](https://img.shields.io/github/forks/faymjan/RiceAlgo?style=for-the-badge)](https://github.com/faymjan/RiceAlgo/network/members) [![Issues](https://img.shields.io/github/issues/faymjan/RiceAlgo?style=for-the-badge)](https://github.com/faymjan/RiceAlgo/issues) [![PRs](https://img.shields.io/github/issues-pr/faymjan/RiceAlgo?style=for-the-badge)](https://github.com/faymjan/RiceAlgo/pulls) ![License: see repo](https://img.shields.io/badge/license-see%20repo-lightgrey?style=for-the-badge)
 
 > **For developers | 面向开发者**：一个「算法服务化」的规范化样例——统一输入输出契约、任务生命周期、产物来源与可复现实验，并含可跑的契约测试与合成 golden fixture。
 > A service-oriented algorithm layer: standardized contracts, task lifecycle, artifact provenance and reproducible evaluation, with runnable contract tests and synthetic golden fixtures.
